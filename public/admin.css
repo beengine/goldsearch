@@ -80,7 +80,37 @@ button, .button {
   text-decoration: none;
 }
 
-.uploadcare--widget {
-  margin-top: -8px;
-  font-size: 0.8em;
+.image-upload-preview {
+  display: block;
+  max-width: 200px;
+  max-height: 200px;
+  margin-bottom: 4px;
+}
+
+.image-upload-dialog {
+  max-width: 900px;
+  width: 90vw;
+  border: none;
+  border-radius: 4px;
+}
+
+.image-upload-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.image-upload-area {
+  height: 65vh;
+}
+
+.image-upload-area img {
+  display: block;
+  max-width: 100%;
+}
+
+.image-upload-message {
+  min-height: 1.2em;
+}
+
+.image-upload button:disabled, .image-upload-dialog button:disabled {
+  opacity: 0.5;
 }
