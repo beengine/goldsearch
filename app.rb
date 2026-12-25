@@ -68,6 +68,7 @@ helpers do
 end
 
 require './admin'
+require './admin_upload'
 
 get '/sitemap.xml' do
   send_file 'public/sitemap.xml'

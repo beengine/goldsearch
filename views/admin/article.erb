@@ -38,7 +38,7 @@
   </form>
   <script>
     CKEDITOR.plugins.addExternal( 'embed', '/embed/', 'plugin.js' );
-    CKEDITOR.plugins.addExternal( 'uploadcare', '/uploadcare_3.0.0/', 'plugin.js' );
-    CKEDITOR.replace('article[body]', {height: 600, extraPlugins: 'embed,uploadcare', embed_provider: '//ckeditor.iframe.ly/api/oembed?url={url}&callback={callback}'});
+    CKEDITOR.plugins.addExternal( 'image_upload', '/image_upload/', 'plugin.js' );
+    CKEDITOR.replace('article[body]', {height: 600, extraPlugins: 'embed,image_upload', embed_provider: '//ckeditor.iframe.ly/api/oembed?url={url}&callback={callback}'});
   </script>
 </div>
