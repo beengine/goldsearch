@@ -42,9 +42,14 @@ Addresses contain the language (`/uk/солі`), so a slug may repeat in differe
 - Spaces around slugs are removed and `золото-ru` becomes `золото`.
 - The script writes `lib/legacy_redirects.yml`: every old address and its new one.
 
-## Remaining steps
+## Status
 
-1. Run the migration against the MongoDB that production will use, and commit `lib/legacy_redirects.yml` if it changed.
-2. `fly secrets set MONGODB_URI=... MONGODB_DB=goldsearch`, then deploy.
-   Then submit `/sitemap.xml` in Search Console and watch the 404 report.
-3. After the cutover, remove `pg` and `sequel` from the Gemfile, the migration script and the Fly Postgres app.
+Production has used MongoDB Atlas (free M0 cluster, AWS us-east-1, database `goldsearch`) since 2026-12-25.
+The migration script must not be run against it again: PostgreSQL no longer receives edits.
+
+Remaining, once a rollback is no longer needed:
+
+1. Remove `pg` and `sequel` from the Gemfile, the migration script and the Fly Postgres app.
+2. Keep `lib/legacy_redirects.yml`.
+
+The free cluster has no automatic backups, so run `mongodump` regularly.
