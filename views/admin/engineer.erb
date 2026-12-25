@@ -18,7 +18,7 @@
         <br>
         <select name="engineer[specialtyId]">
           <% specialties.each do |specialty| %>
-            <option value="<%= specialty[:_id] %>" <%= 'selected' if specialty[:_id].to_s == engineer[:specialtyId].to_s %>><%= specialty[:name][:ua] %></option>
+            <option value="<%= specialty[:_id] %>" <%= 'selected' if specialty[:_id].to_s == engineer[:specialtyId].to_s %>><%= label_translation(specialty)[:name] %></option>
           <% end %>
         </select>
         <br>

@@ -1,7 +1,21 @@
+# One entry per language. English, Ukrainian and Russian keep their original URLs without a prefix.
+# A new language gets its own prefix, for example:
+#   - header: Zespół
+#     home_link: /pl
+#     team_link: /pl/team
+#     engineer_link: /pl/engineer
+#     article_prefix: /pl
+#     name: польська
+#     code: pl
+#     ...the remaining keys as below
+# Then create its indexes (see CLAUDE.md, "Adding a language").
 langs:
   - header: Team
     home_link: /
     team_link: /team
+    engineer_link: /engineer
+    article_prefix: ''
+    name: англійська
     code: en
     year: years
     years: years
@@ -12,6 +26,9 @@ langs:
   - header: Команда
     home_link: /головна
     team_link: /команда
+    engineer_link: /інженер
+    article_prefix: ''
+    name: українська
     code: ua
     year: рік
     years: роки
@@ -22,6 +39,9 @@ langs:
   - header: Команда
     home_link: /главная
     team_link: /наша-команда
+    engineer_link: /инженер
+    article_prefix: ''
+    name: російська
     code: ru
     year: год
     years: года

@@ -10,40 +10,29 @@
         <input type="hidden" data-image-upload name="specialty[image]" value="<%= specialty[:image] %>">
       </div>
     </div>
-    <h4>Адреса</h4>
     <div class="two-col">
       <div class="first-col">
-        <label>аглійською</label>
-        <br>
-        <label>українською</label>
-        <br>
-        <label>російською</label>
+        <label>Порядок</label>
       </div>
       <div class="col">
-        <input type="text" name="specialty[slug][en]" value="<%= specialty.dig(:slug, "en") %>">
-        <br>
-        <input type="text" name="specialty[slug][ua]" value="<%= specialty.dig(:slug, "ua") %>">
-        <br>
-        <input type="text" name="specialty[slug][ru]" value="<%= specialty.dig(:slug, "ru") %>">
+        <input type="number" min="0" name="specialty[order]" value="<%= specialty[:order] %>">
       </div>
     </div>
-    <h4>Назва</h4>
-    <div class="two-col">
-      <div class="first-col">
-        <label>аглійською</label>
-        <br>
-        <label>українською</label>
-        <br>
-        <label>російською</label>
+    <% LANG_NAMES.each do |code, lang| %>
+      <h4><%= lang %></h4>
+      <div class="two-col">
+        <div class="first-col">
+          <label>Адреса</label>
+          <br>
+          <label>Назва</label>
+        </div>
+        <div class="col">
+          <input type="text" name="specialty[translations][<%= code %>][slug]" value="<%= specialty.dig(:translations, code, :slug) %>">
+          <br>
+          <input type="text" name="specialty[translations][<%= code %>][name]" value="<%= specialty.dig(:translations, code, :name) %>">
+        </div>
       </div>
-      <div class="col">
-        <input type="text" name="specialty[name][en]" value="<%= specialty.dig(:name, "en") %>">
-        <br>
-        <input type="text" name="specialty[name][ua]" value="<%= specialty.dig(:name, "ua") %>">
-        <br>
-        <input type="text" name="specialty[name][ru]" value="<%= specialty.dig(:name, "ru") %>">
-      </div>
-    </div>
+    <% end %>
     <button type="submit">Зберегти</button>
   </form>
 </div>

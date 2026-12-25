@@ -4,43 +4,24 @@
     <a href="/admin/article">Нова сторінка</a>
     <br>
     <br>
-    <form action="/admin/article" method="get">
-      <input type="hidden" name="dup" value="1">
-      <label>Дублювати сторінку</label>
-      <br>
-      <select name="id">
-        <% articles.each do |article| %>
-          <option value="<%= article[:_id] %>"><%= article[:title] %> [<%= LANG_NAMES[article[:lang]] %>]</option>
-        <% end %>
-      </select>
-      на
-      <select name="lang">
-        <% LANG_NAMES.each do |code, lang| %>
-          <option value="<%= code %>"><%= lang %></option>
-        <% end %>
-      </select>
-      <button>Дублювати</button>
-    </form>
     <% children = articles.group_by { |article| article[:parentId] } %>
+    <% article_link = lambda do |article| %>
+      <a href="/admin/article?id=<%= article[:_id] %>"><%= label_translation(article)[:title] || 'Без перекладів' %></a>
+      <% missing = LANG_CODES - article[:translations].keys %>
+      <% if missing.any? %>
+        <span style="color: red">немає: <%= missing.join(', ') %></span>
+      <% end %>
+    <% end %>
     <ul>
-      <% LANG_NAMES.each do |code, lang| %>
-      <h4><%= lang %></h4>
-        <% children[nil].to_a.select { |article| article[:lang] == code }.each do |article| %>
-          <li>
-            <a href="/admin/article?id=<%= article[:_id] %>">
-              <%= article[:title] %> [<%= LANG_NAMES[article[:lang]] %>]
-            </a>
-            <ul>
-              <% children[article[:_id]].to_a.each do |article_1| %>
-                <li>
-                  <a href="/admin/article?id=<%= article_1[:_id] %>">
-                    <%= article_1[:title] %> [<%= LANG_NAMES[article_1[:lang]] %>]
-                  </a>
-                </li>
-              <% end %>
-            </ul>
-          </li>
-        <% end %>
+      <% children[nil].to_a.each do |article| %>
+        <li>
+          <% article_link.call(article) %>
+          <ul>
+            <% children[article[:_id]].to_a.each do |article_1| %>
+              <li><% article_link.call(article_1) %></li>
+            <% end %>
+          </ul>
+        </li>
       <% end %>
     </ul>
   </div>
@@ -50,7 +31,7 @@
     <br>
     <br>
     <% sliders.each do |slider| %>
-      <a href="/admin/slider?id=<%= slider[:_id] %>"><%= slider[:text][:ua].to_s.slice(0, 50) %></a>
+      <a href="/admin/slider?id=<%= slider[:_id] %>"><%= label_translation(slider)[:text].to_s.slice(0, 50) %></a>
       <br>
     <% end %>
     <hr>
@@ -59,7 +40,7 @@
     <br>
     <br>
     <% specialties.each do |specialty| %>
-      <a href="/admin/specialty?id=<%= specialty[:_id] %>"><%= specialty[:name].values_at('ua', 'ru', 'en').join(' ') %></a>
+      <a href="/admin/specialty?id=<%= specialty[:_id] %>"><%= specialty[:translations].values_at('ua', 'ru', 'en').compact.map { |t| t[:name] }.join(' ') %></a>
       <br>
     <% end %>
   </div>

@@ -1,44 +1,54 @@
 <div class="article">
+  <h2>Стаття</h2>
   <p style="color: red;"><%= error %></p>
   <form action="/admin/article" method="post">
     <input type="hidden" name='id' value="<%= article[:_id] %>">
     <div class="two-col">
       <div class="first-col">
-        <label for="article[parentId]">Розташування</label>
+        <label>Розташування</label>
         <br>
-        <label>Мова</label>
-        <br>
-        <label>Адреса</label>
-        <br>
-        <label>Заголовок</label>
+        <label>Порядок</label>
       </div>
       <div class="col">
         <select name="article[parentId]">
           <option selected value>Головне меню</option>
-          <% articles.each do |art| %>
-            <option value="<%= art[:_id] %>" <%= 'selected' if article[:parentId].to_s == art[:_id].to_s %>><%= art[:title] %> [<%= LANG_NAMES[art[:lang]] %>]</option>
+          <% parents.each do |parent| %>
+            <% next if parent[:_id] == article[:_id] %>
+            <option value="<%= parent[:_id] %>" <%= 'selected' if article[:parentId].to_s == parent[:_id].to_s %>><%= label_translation(parent)[:title] || 'Без перекладів' %></option>
           <% end %>
         </select>
         <br>
-        <select name="article[lang]">
-          <option value='en' <%= 'selected' if article[:lang]=='en' %>>English</option>
-          <option value='ua' <%= 'selected' if article[:lang]=='ua' %>> Українська</option>
-          <option value='ru' <%= 'selected' if article[:lang]=='ru' %>> Русский</option>
-        </select>
-        <br>
-        <input type="text" name="article[slug]" value="<%= article[:slug] %>">
-        <br>
-        <input type="text" name="article[title]" value="<%= article[:title] %>">
+        <input type="number" min="0" name="article[order]" value="<%= article[:order] %>">
       </div>
     </div>
-    <button type="submit" value="Save">Зберегти</button>
-    <br>
-    <br>
-    <textarea name="article[body]"><%= article[:body] %></textarea>
+    <button type="submit">Зберегти</button>
   </form>
-  <script>
-    CKEDITOR.plugins.addExternal( 'embed', '/embed/', 'plugin.js' );
-    CKEDITOR.plugins.addExternal( 'image_upload', '/image_upload/', 'plugin.js' );
-    CKEDITOR.replace('article[body]', {height: 600, extraPlugins: 'embed,image_upload', embed_provider: '//ckeditor.iframe.ly/api/oembed?url={url}&callback={callback}'});
-  </script>
+  <br>
+  <br>
+  <br>
+  <% if article[:_id] %>
+    <h2>Переклади</h2>
+    <% LANG_NAMES.each do |code, lang| %>
+      <% if translation = article[:translations]&.[](code) %>
+        <div class="two-col">
+          <div class="first-col">
+            <strong><%= lang %></strong>
+          </div>
+          <div class="col">
+          <strong>Заголовок:</strong> <%= translation[:title] %><br>
+          <strong>Адреса:</strong> <%= translation[:slug] %><br>
+          <a class="button" href="/admin/article_translation?article_id=<%= article[:_id] %>&lang=<%= code %>">Редагувати переклад</a>
+          </div>
+        </div>
+        <br>
+      <% else %>
+        <p>
+          <strong><%= lang %>:</strong>
+          <a href="/admin/article_translation?article_id=<%= article[:_id] %>&lang=<%= code %>" style="color: red;">Додати переклад</a>
+        </p>
+      <% end %>
+    <% end %>
+  <% else %>
+    <p>Збережіть статтю, щоб додати тексти.</p>
+  <% end %>
 </div>

@@ -15,14 +15,11 @@ configure do
     DB = MongoDB.connect(uri: ENV.fetch('MONGODB_URI'), database: ENV.fetch('MONGODB_DB', 'goldsearch'))
     PASSWORD = ENV["PASSWORD"]
   end
-  LANG_CODES = MongoDB::LANG_CODES
-  LANG_NAMES = LANG_CODES.zip(%w(англійська українська російська)).to_h
-  TEAM_SLUGS = %w(/team /команда /наша-команда)
-  ENGINEER_SLUGS = %w(/engineer /інженер /инженер)
-  HOME_SLUGS = %w(/ /головна /главная)
 end
 
 config_file 'translations.yml'
+LANG_CODES = MongoDB::LANG_CODES
+LANG_NAMES = settings.langs.to_h { |locale| [locale[:code], locale[:name]] }
 enable :sessions
 
 helpers do
@@ -37,23 +34,27 @@ helpers do
     end
   end
 
+  def translated(lang)
+    { "translations.#{LANG_CODES[lang]}" => { '$exists' => true } }
+  end
+
+  # Flattens a document to its common fields plus the fields of one language.
+  def localize(doc, lang)
+    doc.except('translations').merge(doc[:translations][LANG_CODES[lang]])
+  end
+
   # Menu articles of one language, grouped by parentId (nil = top level).
   def nav_tree(lang)
-    DB[:articles].find({ lang: LANG_CODES[lang] }, projection: { body: 0 })
-                 .sort(_id: 1).to_a.group_by { |article| article[:parentId] }
+    fields = %w[title slug].to_h { |field| ["translations.#{LANG_CODES[lang]}.#{field}", 1] }
+    DB[:articles].find(translated(lang), projection: { parentId: 1 }.merge(fields))
+                 .sort(order: 1, _id: 1).map { |doc| localize(doc, lang) }
+                 .group_by { |article| article[:parentId] }
   end
 
   def erb_with_locals(template, lang, locals = {})
     erb template, locals: { nav: nav_tree(lang),
                             lang: lang,
                             locale: settings.langs[lang] }.merge(locals)
-  end
-
-  # Flattens an engineer document to the fields of one language.
-  def engineer_in(doc, lang)
-    translation = doc[:translations][LANG_CODES[lang]]
-    { image: doc[:image], birthday: doc[:birthday], name: translation[:name], slug: translation[:slug],
-      specialty: translation[:specialty], resume: translation[:resume], description: translation[:description] }
   end
 
   def escape_path(path)
@@ -78,46 +79,50 @@ get '/robots.txt' do
   send_file 'public/robots.txt'
 end
 
-HOME_SLUGS.each_with_index do |slug, lang|
-  get slug do
-    erb_with_locals :home, lang, sliders: DB[:sliders].find.sort(order: 1, _id: 1).to_a, title: settings.langs[lang][:main], nav_high: slug
-  end
-end
+settings.langs.each_with_index do |locale, lang|
+  code = locale[:code]
+  team_link = locale[:team_link]
 
-TEAM_SLUGS.each_with_index do |slug, lang|
-  code = LANG_CODES[lang]
-
-  get slug do
-    erb_with_locals :team, lang, specialties: DB[:specialties].find.sort(_id: 1), slug: slug, title: settings.langs[lang][:header], nav_high: 'team'
+  get locale[:home_link] do
+    sliders = DB[:sliders].find(translated(lang)).sort(order: 1, _id: 1).map { |doc| localize(doc, lang) }
+    erb_with_locals :home, lang, sliders: sliders, title: locale[:main], nav_high: locale[:home_link]
   end
 
-  get "#{slug}/:specialty" do
-    specialty = DB[:specialties].find("slug.#{code}" => params[:specialty]).first
-    redirect escape_path(slug) unless specialty
-    engineers = DB[:engineers].find(specialtyId: specialty[:_id], "translations.#{code}" => { '$exists' => true })
-                              .sort(order: 1, _id: 1).map { |doc| engineer_in(doc, lang) }
+  get team_link do
+    specialties = DB[:specialties].find(translated(lang)).sort(order: 1, _id: 1).map { |doc| localize(doc, lang) }
+    erb_with_locals :team, lang, specialties: specialties, slug: team_link, title: locale[:header], nav_high: 'team'
+  end
+
+  get "#{team_link}/:specialty" do
+    doc = DB[:specialties].find("translations.#{code}.slug" => params[:specialty]).first
+    redirect escape_path(team_link) unless doc
+    specialty = localize(doc, lang)
+    engineers = DB[:engineers].find(translated(lang).merge(specialtyId: doc[:_id]))
+                              .sort(order: 1, _id: 1).map { |engineer| localize(engineer, lang) }
     erb_with_locals :specialty, lang, specialty: specialty,
                                       engineers: engineers,
-                                      slug: ENGINEER_SLUGS[lang],
-                                      title: specialty[:name][code],
+                                      slug: locale[:engineer_link],
+                                      title: specialty[:name],
                                       nav_high: 'team'
   end
-end
 
-ENGINEER_SLUGS.each_with_index do |slug, lang|
-  get "#{slug}/:engineer" do
-    doc = DB[:engineers].find("translations.#{LANG_CODES[lang]}.slug" => params[:engineer]).first
-    redirect escape_path(TEAM_SLUGS[lang]) unless doc
-    engineer = engineer_in(doc, lang)
-    erb_with_locals :engineer, lang, engineer: engineer, slug: slug, title: engineer[:name], nav_high: 'team'
+  get "#{locale[:engineer_link]}/:engineer" do
+    doc = DB[:engineers].find("translations.#{code}.slug" => params[:engineer]).first
+    redirect escape_path(team_link) unless doc
+    engineer = localize(doc, lang)
+    erb_with_locals :engineer, lang, engineer: engineer, title: engineer[:name], nav_high: 'team'
   end
 end
 
-get '/:slug' do
-  article = DB[:articles].find(slug: params[:slug]).first
-  if article
-    erb_with_locals :article, LANG_CODES.index(article[:lang]), article: article, title: article[:title], nav_high: params[:slug]
-  else
-    redirect '/'
+# Article routes come last: "/:slug" would also match the fixed pages above.
+# Languages that share a prefix share the route, so the slug decides the language.
+settings.langs.each_index.group_by { |lang| settings.langs[lang][:article_prefix].to_s }.each do |prefix, langs|
+  get "#{prefix}/:slug" do
+    slug = params[:slug]
+    doc = DB[:articles].find('$or' => langs.map { |lang| { "translations.#{LANG_CODES[lang]}.slug" => slug } }).first
+    redirect escape_path(settings.langs[langs.first][:home_link]) unless doc
+    lang = langs.find { |index| doc.dig(:translations, LANG_CODES[index], :slug) == slug }
+    article = localize(doc, lang)
+    erb_with_locals :article, lang, article: article, title: article[:title], nav_high: slug
   end
 end

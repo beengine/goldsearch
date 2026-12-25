@@ -3,45 +3,29 @@
   <p style="color: red;"><%= error %></p>
   <form action="/admin/slider" method="post">
     <input type="hidden" name='id' value="<%= slider[:_id] %>">
-    <input type="hidden" data-image-upload name="slider[images][]" value="<%= slider[:images].to_a[0] %>" data-crop="16:9">
-    <br>
-    <input type="hidden" data-image-upload name="slider[images][]" value="<%= slider[:images].to_a[1] %>" data-crop="16:9">
-    <br>
-    <input type="hidden" data-image-upload name="slider[images][]" value="<%= slider[:images].to_a[2] %>" data-crop="16:9">
-    <br>
-    <input type="hidden" data-image-upload name="slider[images][]" value="<%= slider[:images].to_a[3] %>" data-crop="16:9">
-    <br>
-    <input type="hidden" data-image-upload name="slider[images][]" value="<%= slider[:images].to_a[4] %>" data-crop="16:9">
-    <br>
+    <% 5.times do |i| %>
+      <input type="hidden" data-image-upload name="slider[images][]" value="<%= slider[:images].to_a[i] %>" data-crop="16:9">
+      <br>
+    <% end %>
     <br>
     <div class="two-col">
       <div class="first-col">
         <label>Порядок</label>
-        <br>
-        <label>Текст англійською</label>
-        <br>
-        <br>
-        <br>
-        <br>
-        <br>
-        <label>Текст українською</label>
-        <br>
-        <br>
-        <br>
-        <br>
-        <label>Текст російською</label>
       </div>
       <div class="col">
         <input type="number" min="0" name="slider[order]" value="<%= slider[:order] %>">
-        <br>
-        <textarea rows="6" cols="50" name="slider[text][en]"><%= slider.dig(:text, "en") %></textarea>
-        <br>
-        <textarea rows="6" cols="50" name="slider[text][ua]"><%= slider.dig(:text, "ua") %></textarea>
-        <br>
-        <textarea rows="6" cols="50" name="slider[text][ru]"><%= slider.dig(:text, "ru") %></textarea>
-        <br>
       </div>
     </div>
+    <% LANG_NAMES.each do |code, lang| %>
+      <div class="two-col">
+        <div class="first-col">
+          <label>Текст (<%= lang %>)</label>
+        </div>
+        <div class="col">
+          <textarea rows="6" cols="50" name="slider[translations][<%= code %>][text]"><%= slider.dig(:translations, code, :text) %></textarea>
+        </div>
+      </div>
+    <% end %>
     <button type="submit">Зберегти</button>
   </form>
 </div>

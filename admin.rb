@@ -11,8 +11,30 @@ helpers do
     value.nil? || value.to_s.empty?
   end
 
-  def by_lang(hash)
-    LANG_CODES.to_h { |code| [code, hash.to_h[code].to_s.strip] }
+  # Builds `translations` from a form that shows all languages at once.
+  # A language with every field empty is left out; a partly filled one is an error.
+  def translations_attrs(form, labels)
+    translations = LANG_CODES.to_h { |code| [code, labels.to_h { |key, _| [key, form.dig(:translations, code, key).to_s.strip] }] }
+                             .reject { |_, fields| fields.values.all?(&:empty?) }
+    raise ValidationError, 'Заповніть хоча б одну мову' if translations.empty?
+
+    translations.each do |code, fields|
+      require_present!(fields, labels.transform_values { |label| "#{label} (#{LANG_NAMES[code]})" })
+    end
+  end
+
+  # Fields of the Ukrainian translation, or of any other one, to label a document in the admin panel.
+  def label_translation(doc)
+    translations = doc[:translations].to_h
+    translations['ua'] || translations.values.first || {}
+  end
+
+  def next_order(collection)
+    (DB[collection].find.sort(order: -1).limit(1).first&.[](:order) || -1) + 1
+  end
+
+  def save_translation(collection, id, code, attrs)
+    DB[collection].update_one({ _id: id }, { '$set' => { "translations.#{code}" => attrs } })
   end
 
   def require_present!(attrs, labels)
@@ -22,7 +44,6 @@ helpers do
 
   def present_value?(value)
     case value
-    when Hash then value.values.none? { |v| blank?(v) }
     when Array then value.any?
     else !blank?(value)
     end
@@ -38,18 +59,35 @@ helpers do
     end
   end
 
-  def article_attrs(form)
-    attrs = { lang: form[:lang].to_s, slug: form[:slug].to_s.strip, title: form[:title].to_s.strip,
-              body: form[:body].to_s, parentId: oid(form[:parentId]) }
-    raise ValidationError, 'Невідома мова' unless LANG_CODES.include?(attrs[:lang])
-    require_present!(attrs, slug: 'адреса', title: 'заголовок')
+  def article_attrs(form, id)
+    attrs = { parentId: oid(form[:parentId]), order: form[:order].to_i }
+    if attrs[:parentId]
+      raise ValidationError, 'Стаття не може бути вкладена сама в себе' if attrs[:parentId] == id
+      raise ValidationError, 'Стаття має вкладені статті, тому лишається в головному меню' if id && DB[:articles].find(parentId: id).any?
+    end
     attrs
   end
 
-  def specialty_attrs(form)
-    attrs = { image: form[:image].to_s.strip, slug: by_lang(form[:slug]), name: by_lang(form[:name]) }
-    require_present!(attrs, image: 'зображення', slug: 'адреса (всі мови)', name: 'назва (всі мови)')
+  def article_translation_attrs(form, article, code)
+    attrs = { title: form[:title].to_s.strip, slug: form[:slug].to_s.strip, body: form[:body].to_s }
+    require_present!(attrs, title: 'заголовок', slug: 'адреса')
+    raise ValidationError, "Адреса «#{attrs[:slug]}» вже зайнята" if article_slug_taken?(attrs[:slug], article, code)
     attrs
+  end
+
+  # Languages with the same article_prefix share the URL space, and a unique index covers only one language.
+  def article_slug_taken?(slug, article, code)
+    prefix = settings.langs[LANG_CODES.index(code)][:article_prefix].to_s
+    codes = settings.langs.select { |locale| locale[:article_prefix].to_s == prefix }.map { |locale| locale[:code] }
+    return true if (codes - [code]).any? { |other| article.dig(:translations, other, :slug) == slug }
+
+    DB[:articles].find(_id: { '$ne' => article[:_id] }, '$or' => codes.map { |c| { "translations.#{c}.slug" => slug } }).any?
+  end
+
+  def specialty_attrs(form)
+    attrs = { image: form[:image].to_s.strip, order: form[:order].to_i }
+    require_present!(attrs, image: 'зображення')
+    attrs.merge(translations: translations_attrs(form, slug: 'адреса', name: 'назва'))
   end
 
   def engineer_attrs(form)
@@ -59,7 +97,7 @@ helpers do
     attrs.merge(birthday: attrs[:birthday].to_i)
   end
 
-  def translation_attrs(form)
+  def engineer_translation_attrs(form)
     attrs = %i[name slug specialty resume description].to_h { |key| [key, form[key].to_s] }
     attrs.merge!(name: attrs[:name].strip, slug: attrs[:slug].strip)
     require_present!(attrs, name: "ім'я", slug: 'адреса', specialty: 'спеціальність', resume: 'резюме')
@@ -67,9 +105,9 @@ helpers do
   end
 
   def slider_attrs(form)
-    attrs = { images: Array(form[:images]).map(&:strip).reject(&:empty?), text: LANG_CODES.to_h { |code| [code, form.dig(:text, code).to_s] }, order: form[:order].to_i }
-    require_present!(attrs, images: 'зображення', text: 'текст (всі мови)')
-    attrs
+    attrs = { images: Array(form[:images]).map(&:strip).reject(&:empty?), order: form[:order].to_i }
+    require_present!(attrs, images: 'зображення')
+    attrs.merge(translations: translations_attrs(form, text: 'текст'))
   end
 
   def authenticate
@@ -82,9 +120,9 @@ namespace '/admin' do
   before  { authenticate unless request.path_info == '/admin/login' }
 
   get '/?' do
-    erb :home, locals: { articles: DB[:articles].find({}, projection: { body: 0 }).sort(_id: 1).to_a,
+    erb :home, locals: { articles: DB[:articles].find({}, projection: LANG_CODES.to_h { |c| ["translations.#{c}.body", 0] }).sort(order: 1, _id: 1).to_a,
                          engineers: DB[:engineers].find.sort(order: 1, _id: 1),
-                         specialties: DB[:specialties].find.sort(_id: 1),
+                         specialties: DB[:specialties].find.sort(order: 1, _id: 1),
                          sliders: DB[:sliders].find.sort(order: 1, _id: 1) }
   end
 
@@ -104,27 +142,46 @@ namespace '/admin' do
   end
 
   get '/article' do
-    article = DB[:articles].find(_id: oid(params[:id])).first
-    article = if params[:dup]
-                { body: article && article[:body], lang: params[:lang] }
-              else
-                article || { body: 'Текст сюди', lang: 'ua' }
-              end
-    erb :article, locals: { article: article, error: nil, articles: DB[:articles].find(parentId: nil).sort(_id: 1) }
+    article = DB[:articles].find(_id: oid(params[:id])).first || { order: next_order(:articles) }
+    erb :article, locals: { article: article, error: nil, parents: DB[:articles].find(parentId: nil).sort(order: 1, _id: 1) }
   end
 
   post '/article' do
     begin
-      save(:articles, params[:id], article_attrs(params[:article]))
-      redirect '/admin'
+      id = oid(params[:id])
+      attrs = article_attrs(params[:article], id)
+      attrs[:translations] = {} unless id
+      redirect "/admin/article?id=#{save(:articles, id, attrs)}"
     rescue ValidationError, Mongo::Error => e
-      erb :article, locals: { error: e, article: params[:article].merge(_id: params[:id]),
-                              articles: DB[:articles].find(parentId: nil).sort(_id: 1) }
+      existing = DB[:articles].find(_id: id).first || {}
+      erb :article, locals: { error: e,
+                              article: params[:article].merge(_id: existing[:_id], translations: existing[:translations]),
+                              parents: DB[:articles].find(parentId: nil).sort(order: 1, _id: 1) }
+    end
+  end
+
+  get '/article_translation' do
+    article = DB[:articles].find(_id: oid(params[:article_id])).first
+    halt 404, 'Статтю не знайдено' unless article && LANG_CODES.include?(params[:lang])
+    erb :article_translation, locals: { article: article, lang: params[:lang], error: nil,
+                                        translation: article.dig(:translations, params[:lang]) || {} }
+  end
+
+  post '/article_translation' do
+    article = DB[:articles].find(_id: oid(params[:article_id])).first
+    halt 404, 'Статтю не знайдено' unless article && LANG_CODES.include?(params[:lang])
+    begin
+      save_translation(:articles, article[:_id], params[:lang],
+                       article_translation_attrs(params[:article_translation], article, params[:lang]))
+      redirect "/admin/article?id=#{article[:_id]}"
+    rescue ValidationError, Mongo::Error => e
+      erb :article_translation, locals: { article: article, lang: params[:lang], error: e,
+                                          translation: params[:article_translation] }
     end
   end
 
   get '/specialty' do
-    erb :specialty, locals: { specialty: DB[:specialties].find(_id: oid(params[:id])).first || {}, error: nil }
+    erb :specialty, locals: { specialty: DB[:specialties].find(_id: oid(params[:id])).first || { order: next_order(:specialties) }, error: nil }
   end
 
   post '/specialty' do
@@ -139,7 +196,7 @@ namespace '/admin' do
   get '/engineer' do
     erb :engineer, locals: { engineer: DB[:engineers].find(_id: oid(params[:id])).first || {},
                              error: nil,
-                             specialties: DB[:specialties].find.sort(_id: 1) }
+                             specialties: DB[:specialties].find.sort(order: 1, _id: 1) }
   end
 
   post '/engineer' do
@@ -152,7 +209,7 @@ namespace '/admin' do
       existing = DB[:engineers].find(_id: oid(params[:id])).first || {}
       erb :engineer, locals: { error: e,
                                engineer: params[:engineer].merge(_id: existing[:_id], translations: existing[:translations]),
-                               specialties: DB[:specialties].find.sort(_id: 1) }
+                               specialties: DB[:specialties].find.sort(order: 1, _id: 1) }
     end
   end
 
@@ -167,8 +224,7 @@ namespace '/admin' do
     engineer = DB[:engineers].find(_id: oid(params[:engineer_id])).first
     halt 404, 'Інженера не знайдено' unless engineer && LANG_CODES.include?(params[:lang])
     begin
-      DB[:engineers].update_one({ _id: engineer[:_id] },
-                                { '$set' => { "translations.#{params[:lang]}" => translation_attrs(params[:engineer_translation]) } })
+      save_translation(:engineers, engineer[:_id], params[:lang], engineer_translation_attrs(params[:engineer_translation]))
       redirect "/admin/engineer?id=#{engineer[:_id]}"
     rescue ValidationError, Mongo::Error => e
       erb :engineer_translation, locals: { engineer: engineer, lang: params[:lang], error: e,

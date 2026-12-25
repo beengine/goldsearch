@@ -4,7 +4,7 @@
       <div id="slider<%= i %>" class="h-48 md:h-auto md:w-48 flex-1 bg-center bg-cover rounded-t md:rounded-t-none overflow-hidden animated" style="background-image: url('<%= slider[:images].first %>'); min-height: 250px">
       </div>
       <div class="p-4 text-justify" style="flex:2">
-        <%= slider[:text][locale[:code]] %>
+        <%= slider[:text] %>
       </div>
     </section>
   <% end %>

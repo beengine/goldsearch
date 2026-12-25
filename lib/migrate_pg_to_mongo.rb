@@ -12,11 +12,47 @@ require 'sequel'
 require_relative 'mongo_db'
 
 COLLECTIONS = %i[specialties articles engineers sliders].freeze
+# PostgreSQL `lang` values 0, 1, 2.
+PG_LANGS = %w[en ua ru].freeze
+
+# PostgreSQL has one articles row per language and nothing that links them, so the versions of
+# an article are matched here by hand: [en id, ua id, ru id], nil = no such translation.
+# The list order is the menu order.
+ARTICLE_GROUPS = [
+  [7, 1, 4],       # Gold prospecting
+  [61, 2, 5],      #   Ore gold
+  [nil, 3, 6],     #   Placer gold
+  [22, 9, 8],      # Salt
+  [21, 13, 19],    #   Technology
+  [60, nil, nil],  #   Salt karst
+  [64, 62, 63],    #   Concentration technologies
+  [25, 11, 10],    # Water
+  [26, 17, 12]     # Oil and gas
+].freeze
 
 pg = Sequel.connect(ENV.fetch('DATABASE_URL', 'postgres://localhost/gold_dev'))
 mongo = MongoDB.connect(uri: ENV.fetch('MONGODB_URI'), database: ENV.fetch('MONGODB_DB'))
-code = ->(lang) { MongoDB::LANG_CODES.fetch(lang) }
+code = ->(lang) { PG_LANGS.fetch(lang) }
 blank = ->(value) { value.nil? || value.to_s.strip.empty? }
+
+# Check the article groups before touching MongoDB.
+article_rows = pg[:articles].all.to_h { |a| [a[:id], a] }
+group_of = ARTICLE_GROUPS.each_with_index.flat_map { |ids, i| ids.compact.map { |id| [id, i] } }.to_h
+article_problems = []
+unlisted = article_rows.keys - group_of.keys
+article_problems << "not in ARTICLE_GROUPS: #{unlisted.map { |id| "#{id} (#{article_rows[id][:title]})" }.join(', ')}" if unlisted.any?
+missing = group_of.keys - article_rows.keys
+article_problems << "in ARTICLE_GROUPS but not in PostgreSQL: #{missing.join(', ')}" if missing.any?
+article_parents = ARTICLE_GROUPS.map do |ids|
+  rows = ids.map { |id| article_rows[id] }
+  rows.each_with_index do |row, lang|
+    article_problems << "article #{row[:id]} has lang #{row[:lang]}, expected #{lang}" if row && row[:lang] != lang
+  end
+  parents = rows.compact.map { |row| row[:parent_id] && group_of[row[:parent_id]] }.uniq
+  article_problems << "articles #{ids.compact.join(', ')} have different parents" if parents.size > 1
+  parents.first
+end
+abort "Articles do not match ARTICLE_GROUPS:\n  #{article_problems.join("\n  ")}" if article_problems.any?
 
 non_empty = COLLECTIONS.select { |c| mongo[c].count_documents({}) > 0 }
 if non_empty.any?
@@ -29,25 +65,25 @@ MongoDB.ensure_indexes(mongo)
 
 # 1. specialties
 specialty_ids = {}
-specialties = pg[:specialties].order(:id).map do |s|
+specialties = pg[:specialties].order(:id).each_with_index.map do |s, i|
   specialty_ids[s[:id]] = BSON::ObjectId.new
   {
     _id: specialty_ids[s[:id]],
     image: s[:image],
-    name: { en: s[:name_en], ua: s[:name_ua], ru: s[:name_ru] },
-    slug: { en: s[:slug_en], ua: s[:slug_ua], ru: s[:slug_ru] }
+    order: i,
+    translations: PG_LANGS.to_h { |c| [c, { name: s[:"name_#{c}"], slug: s[:"slug_#{c}"].strip }] }
   }
 end
 mongo[:specialties].insert_many(specialties) if specialties.any?
 
-# 2. articles: one document per language version, as in PostgreSQL.
-# ObjectIds are generated in PostgreSQL id order, so sorting by _id keeps the menu order.
-article_rows = pg[:articles].order(:id).all
-article_ids = article_rows.to_h { |a| [a[:id], BSON::ObjectId.new] }
-articles = article_rows.map do |a|
-  parent = a[:parent_id] && article_ids[a[:parent_id]]
-  warn "articles##{a[:id]}: parent #{a[:parent_id]} not found, moved to top level" if a[:parent_id] && !parent
-  { _id: article_ids[a[:id]], lang: code.(a[:lang]), slug: a[:slug], title: a[:title], body: a[:body], parentId: parent }
+# 2. articles: one document per article with embedded translations.
+article_ids = ARTICLE_GROUPS.map { BSON::ObjectId.new }
+articles = ARTICLE_GROUPS.each_with_index.map do |ids, i|
+  langs = ids.compact.to_h do |id|
+    a = article_rows[id]
+    [code.(a[:lang]), { title: a[:title], slug: a[:slug].strip, body: a[:body] }]
+  end
+  { _id: article_ids[i], parentId: article_parents[i] && article_ids[article_parents[i]], order: i, translations: langs }
 end
 mongo[:articles].insert_many(articles) if articles.any?
 
@@ -57,7 +93,7 @@ engineers = pg[:engineers].order(:id).map do |e|
   specialty_id = specialty_ids[e[:specialty_id]]
   warn "engineers##{e[:id]}: specialty #{e[:specialty_id]} not found" unless specialty_id
   langs = translations.fetch(e[:id], []).to_h do |t|
-    [code.(t[:lang]), { name: t[:name], slug: t[:slug], specialty: t[:specialty], resume: t[:resume], description: t[:desc] }]
+    [code.(t[:lang]), { name: t[:name], slug: t[:slug].strip, specialty: t[:specialty], resume: t[:resume], description: t[:desc] }]
   end
   { _id: BSON::ObjectId.new, specialtyId: specialty_id, image: e[:image], birthday: e[:birthday], order: e[:order] || 0, translations: langs }
 end
@@ -67,9 +103,9 @@ mongo[:engineers].insert_many(engineers) if engineers.any?
 sliders = pg[:sliders].order(:id).map do |s|
   {
     _id: BSON::ObjectId.new,
-    text: { en: s[:text_en], ua: s[:text_ua], ru: s[:text_ru] },
     images: (1..5).map { |i| s[:"image_#{i}"] }.reject(&blank),
-    order: s[:order] || 0
+    order: s[:order] || 0,
+    translations: PG_LANGS.to_h { |c| [c, { text: s[:"text_#{c}"] }] }
   }
 end
 mongo[:sliders].insert_many(sliders) if sliders.any?
@@ -77,19 +113,22 @@ mongo[:sliders].insert_many(sliders) if sliders.any?
 # Validation
 expected = {
   specialties: pg[:specialties].count,
-  articles: pg[:articles].count,
+  articles: ARTICLE_GROUPS.size,
   engineers: pg[:engineers].count,
   sliders: pg[:sliders].count
 }
 problems = []
 expected.each do |collection, count|
   actual = mongo[collection].count_documents({})
-  puts format('%-12s postgres=%-3d mongo=%-3d', collection, count, actual)
+  puts format('%-12s expected=%-3d mongo=%-3d', collection, count, actual)
   problems << "#{collection}: expected #{count}, got #{actual}" unless actual == count
 end
-translation_count = mongo[:engineers].find.sum { |e| e[:translations].size }
-puts format('%-12s postgres=%-3d mongo=%-3d', 'translations', pg[:engineer_translations].count, translation_count)
-problems << 'engineer translations count mismatch' unless translation_count == pg[:engineer_translations].count
+{ articles: :articles, engineers: :engineer_translations }.each do |collection, table|
+  rows = pg[table].count
+  actual = mongo[collection].find.sum { |doc| doc[:translations].size }
+  puts format('%-12s postgres rows=%-3d mongo translations=%-3d', collection, rows, actual)
+  problems << "#{collection}: expected #{rows} translations, got #{actual}" unless actual == rows
+end
 problems << 'engineer with missing specialty' if mongo[:engineers].count_documents(specialtyId: nil) > 0
 
 if problems.any?
