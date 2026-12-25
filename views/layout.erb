@@ -53,11 +53,11 @@
       </div>
       <nav class="hidden sm:block text-2xl uppercase">
         <a class="hidden md:inline md:mr-1 lg:mr-3 <%= highlight?(nav_high, locale[:home_link]) %>" href="<%= locale[:home_link] %>"><%= locale[:main] %></a>
-        <% nav.where(parent_id: nil, lang: lang).each do |article| %>
+        <% nav[nil].to_a.each do |article| %>
           <div class="dropdown inline-block relative">
             <a class="md:mr-1 lg:mr-3 md:ml-1 lg:ml-3 <%= highlight?(nav_high, article[:slug]) %>" href="/<%= article[:slug] %>"><%= article[:title] %></a>
             <div class="dropdown-window bg02 pb-2 pt-0 shadow-lg">
-              <% nav.where(parent_id: article[:id]).each do |article_1| %>
+              <% nav[article[:_id]].to_a.each do |article_1| %>
                 <a class="block rounded hover:bg-gray-900 mr-1 lg:mr-3 ml-1 lg:ml-3" href="/<%= article_1[:slug] %>"><%= article_1[:title] %></a>
               <% end %>
             </div>
@@ -83,9 +83,9 @@
         </button>
         <div class="dropdown-window bg02 p-2 pt-0 right-0 mr-2 leading-tight">
           <a class="block rounded hover:bg-gray-900" href="<%= locale[:home_link] %>"><%= locale[:main] %></a>
-          <% nav.where(parent_id: nil, lang: lang).each do |article| %>
+          <% nav[nil].to_a.each do |article| %>
             <a class="block rounded hover:bg-gray-900" href="/<%= article[:slug] %>"><%= article[:title] %></a>
-            <% nav.where(parent_id: article[:id]).each do |article_1| %>
+            <% nav[article[:_id]].to_a.each do |article_1| %>
             <a class="block rounded hover:bg-gray-900 ml-3" href="/<%= article_1[:slug] %>"><%= article_1[:title] %></a>
             <% end %>
           <% end %>

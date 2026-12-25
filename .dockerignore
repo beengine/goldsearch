@@ -1,3 +1,10 @@
 # flyctl launch added from .gitignore
 **/.DS_Store
 fly.toml
+
+# local-only files
+.env
+.mcp.json
+*.sql
+*.backup
+.git

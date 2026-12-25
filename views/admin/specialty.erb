@@ -1,7 +1,7 @@
 <div class="article">
   <p style="color: red;"><%= error %></p>
   <form action="/admin/specialty" method="post">
-    <input type="hidden" name='id' value="<%= specialty[:id] %>">
+    <input type="hidden" name='id' value="<%= specialty[:_id] %>">
     <div class="two-col">
       <div class="first-col">
         <label>Зображення</label>
@@ -20,11 +20,11 @@
         <label>російською</label>
       </div>
       <div class="col">
-        <input type="text" name="specialty[slug_en]" value="<%= specialty[:slug_en] %>">
+        <input type="text" name="specialty[slug][en]" value="<%= specialty.dig(:slug, "en") %>">
         <br>
-        <input type="text" name="specialty[slug_ua]" value="<%= specialty[:slug_ua] %>">
+        <input type="text" name="specialty[slug][ua]" value="<%= specialty.dig(:slug, "ua") %>">
         <br>
-        <input type="text" name="specialty[slug_ru]" value="<%= specialty[:slug_ru] %>">
+        <input type="text" name="specialty[slug][ru]" value="<%= specialty.dig(:slug, "ru") %>">
       </div>
     </div>
     <h4>Назва</h4>
@@ -37,11 +37,11 @@
         <label>російською</label>
       </div>
       <div class="col">
-        <input type="text" name="specialty[name_en]" value="<%= specialty[:name_en] %>">
+        <input type="text" name="specialty[name][en]" value="<%= specialty.dig(:name, "en") %>">
         <br>
-        <input type="text" name="specialty[name_ua]" value="<%= specialty[:name_ua] %>">
+        <input type="text" name="specialty[name][ua]" value="<%= specialty.dig(:name, "ua") %>">
         <br>
-        <input type="text" name="specialty[name_ru]" value="<%= specialty[:name_ru] %>">
+        <input type="text" name="specialty[name][ru]" value="<%= specialty.dig(:name, "ru") %>">
       </div>
     </div>
     <button type="submit">Зберегти</button>

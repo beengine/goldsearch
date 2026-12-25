@@ -1,10 +1,10 @@
 <div class="article">
   <p style="color: red;"><%= error %></p>
   <form action="/admin/article" method="post">
-    <input type="hidden" name='id' value="<%= article[:id] %>">
+    <input type="hidden" name='id' value="<%= article[:_id] %>">
     <div class="two-col">
       <div class="first-col">
-        <label for="article[parent_id]">Розташування</label>
+        <label for="article[parentId]">Розташування</label>
         <br>
         <label>Мова</label>
         <br>
@@ -13,17 +13,17 @@
         <label>Заголовок</label>
       </div>
       <div class="col">
-        <select name="article[parent_id]">
+        <select name="article[parentId]">
           <option selected value>Головне меню</option>
           <% articles.each do |art| %>
-            <option value="<%= art[:id] %>" <%= 'selected' if article[:parent_id]==art[:id] %>><%= art[:title] %> [<%= LANGS[art[:lang]] %>]</option>
+            <option value="<%= art[:_id] %>" <%= 'selected' if article[:parentId].to_s == art[:_id].to_s %>><%= art[:title] %> [<%= LANG_NAMES[art[:lang]] %>]</option>
           <% end %>
         </select>
         <br>
         <select name="article[lang]">
-          <option value='0' <%= 'selected' if article[:lang]==0 %>>English</option>
-          <option value='1' <%= 'selected' if article[:lang]==1 %>> Українська</option>
-          <option value='2' <%= 'selected' if article[:lang]==2 %>> Русский</option>
+          <option value='en' <%= 'selected' if article[:lang]=='en' %>>English</option>
+          <option value='ua' <%= 'selected' if article[:lang]=='ua' %>> Українська</option>
+          <option value='ru' <%= 'selected' if article[:lang]=='ru' %>> Русский</option>
         </select>
         <br>
         <input type="text" name="article[slug]" value="<%= article[:slug] %>">

@@ -10,40 +10,39 @@
       <br>
       <select name="id">
         <% articles.each do |article| %>
-          <option value="<%= article[:id] %>"><%= article[:title] %> [<%= LANGS[article[:lang]] %>]</option>
+          <option value="<%= article[:_id] %>"><%= article[:title] %> [<%= LANG_NAMES[article[:lang]] %>]</option>
         <% end %>
       </select>
       на
       <select name="lang">
-        <% LANGS.each_with_index do |lang, code| %>
+        <% LANG_NAMES.each do |code, lang| %>
           <option value="<%= code %>"><%= lang %></option>
         <% end %>
       </select>
       <button>Дублювати</button>
     </form>
+    <% children = articles.group_by { |article| article[:parentId] } %>
     <ul>
-      <% LANGS.each_with_index do |lang, code| %>
+      <% LANG_NAMES.each do |code, lang| %>
       <h4><%= lang %></h4>
-        <% articles.where(parent_id: nil, lang: code).each do |article| %>
+        <% children[nil].to_a.select { |article| article[:lang] == code }.each do |article| %>
           <li>
-            <a href="/admin/article?id=<%= article[:id] %>">
-              [ID:<%= article[:id] %>] <%= article[:title] %> [<%= LANGS[article[:lang]] %>]
+            <a href="/admin/article?id=<%= article[:_id] %>">
+              <%= article[:title] %> [<%= LANG_NAMES[article[:lang]] %>]
             </a>
             <ul>
-              <% articles.where(parent_id: article[:id]).each do |article_1| %>
+              <% children[article[:_id]].to_a.each do |article_1| %>
                 <li>
-                  <a href="/admin/article?id=<%= article_1[:id] %>">
-                    [ID:<%= article_1[:id] %>] <%= article_1[:title] %> [<%= LANGS[article_1[:lang]] %>]
+                  <a href="/admin/article?id=<%= article_1[:_id] %>">
+                    <%= article_1[:title] %> [<%= LANG_NAMES[article_1[:lang]] %>]
                   </a>
-                  <ul>
-                  </ul>
                 </li>
               <% end %>
             </ul>
           </li>
         <% end %>
       <% end %>
-    </ul> 
+    </ul>
   </div>
   <div>
     <h3>Головна сторінка</h3>
@@ -51,7 +50,7 @@
     <br>
     <br>
     <% sliders.each do |slider| %>
-      <a href="/admin/slider?id=<%= slider[:id] %>"><%= slider[:text_ua].slice(0, 50) %></a>
+      <a href="/admin/slider?id=<%= slider[:_id] %>"><%= slider[:text][:ua].to_s.slice(0, 50) %></a>
       <br>
     <% end %>
     <hr>
@@ -60,7 +59,7 @@
     <br>
     <br>
     <% specialties.each do |specialty| %>
-      <a href="/admin/specialty?id=<%= specialty[:id] %>"><%= "#{specialty[:name_ua]} #{specialty[:name_ru]} #{specialty[:name_en]}" %></a>
+      <a href="/admin/specialty?id=<%= specialty[:_id] %>"><%= specialty[:name].values_at('ua', 'ru', 'en').join(' ') %></a>
       <br>
     <% end %>
   </div>
@@ -68,15 +67,15 @@
     <h3>Команда</h3>
     <a href="/admin/engineer">Новий інженер</a>
     <br>
-    <% engineers.each do |engineer_id, translations| %>
+    <% engineers.each do |engineer| %>
       <p>
-        <a href="/admin/engineer?id=<%= engineer_id %>">
-          <img src="<%= translations.first[:image] %>" width="42" height="56" style="float: left; margin-right: 5px;">
-          <% translations.each do |translation| %>
-           <% unless translation[:lang] %>
-              <span style="color: red">Немає перекладів</span>
-            <% else %>
-              <%= translation[:name] %> (<%= LANGS[translation[:lang]] %>)
+        <a href="/admin/engineer?id=<%= engineer[:_id] %>">
+          <img src="<%= engineer[:image] %>" width="42" height="56" style="float: left; margin-right: 5px;">
+          <% if engineer[:translations].to_h.empty? %>
+            <span style="color: red">Немає перекладів</span>
+          <% else %>
+            <% engineer[:translations].each do |code, translation| %>
+              <%= translation[:name] %> (<%= LANG_NAMES[code] %>)
               <br>
             <% end %>
           <% end %>
