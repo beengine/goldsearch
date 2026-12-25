@@ -13,14 +13,20 @@
 
 ## Етап A: підготовка (production лише читаємо)
 
-- [ ] 1. Зібрати всі URL Uploadcare з production Postgres: `specialties.image`, `engineers.image`,
-  `sliders.image_1..5`, `articles.body`, `engineer_translations.description`.
+- [x] 1. Зібрати всі URL Uploadcare з production Postgres: `specialties.image`, `engineers.image`,
+  `sliders.image_1..5`, `articles.body`, `engineer_translations.desc`.
   Перевірити й інші текстові колонки.
-- [ ] 2. Завантажити оригінали в `~/self/goldsearch-photos/originals/` (поза git). Записати розмір і SHA-256.
-- [ ] 3. Обробити в `~/self/goldsearch-photos/processed/`: поворот за EXIF, обрізка за координатами з URL,
+- [x] 2. Завантажити оригінали в `~/self/goldsearch-photos/originals/` (поза git). Записати розмір і SHA-256.
+- [x] 3. Обробити в `~/self/goldsearch-photos/processed/`: поворот за EXIF, обрізка за координатами з URL,
   зменшення без збільшення, WebP. Ширина: слайдер і картки до 800 px, статті до 1600 px.
-- [ ] 4. `manifest.json`: старий URL → uuid, місце використання, crop, файл, розміри, статус.
-- [ ] 5. Сторінка перегляду `~/self/goldsearch-photos/preview.html`: результат і оригінал поруч.
+- [x] 4. `manifest.json`: старий URL → uuid, місце використання, crop, файл, розміри, статус.
+- [x] 5. Сторінка перегляду `~/self/goldsearch-photos/preview.html`: результат і оригінал поруч.
+
+  Підсумок: 89 URL (89 uuid), готові 88. Не завантажився один: `99315114-dafd-4189-adf8-8baed82f8fb1`
+  (404, `articles.body` id 9, «солі»). Імовірна заміна: `45a7b836-50a4-479d-823d-a56cd4b35fef`
+  (та сама стаття англійською, той самий розмір 700x220); вирішує власник до кроку 10.
+  Скрипти: `lib/photos/extract_urls.sql`, `download.py`, `process.py`.
+
 - [ ] **Перевірка: власник переглядає обрізані фото.**
 
 ## Етап B: сховище (потрібен дозвіл власника)
