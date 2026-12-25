@@ -1,22 +1,14 @@
-# One entry per language. English, Ukrainian and Russian keep their original URLs without a prefix.
-# A new language gets its own prefix, for example:
-#   - header: Zespół
-#     home_link: /pl
-#     team_link: /pl/team
-#     engineer_link: /pl/engineer
-#     article_prefix: /pl
-#     name: польська
-#     code: pl
-#     ...the remaining keys as below
-# Then create its indexes (see CLAUDE.md, "Adding a language").
+# One entry per language. `code` is the ISO 639-1 language code: it is the URL prefix (/en/team),
+# the key of `translations` in the database and the hreflang value. `label` is the switcher text,
+# `name` is shown in the admin panel. To add a language, append an entry with the same keys
+# and create its indexes (see CLAUDE.md, "Adding a language").
 langs:
   - header: Team
-    home_link: /
-    team_link: /team
-    engineer_link: /engineer
-    article_prefix: ''
     name: англійська
     code: en
+    label: EN
+    not_found: Page not found
+    not_found_text: 'This page does not exist. Go to the home page:'
     year: years
     years: years
     yearss: years
@@ -24,12 +16,11 @@ langs:
     main: Main
     description: gold search extraction exploration prospecting survey deposit ore minerals resource proven probable reserves drilling borehole core-drill sampling mining geology geologist Africa America goldmining
   - header: Команда
-    home_link: /головна
-    team_link: /команда
-    engineer_link: /інженер
-    article_prefix: ''
     name: українська
-    code: ua
+    code: uk
+    label: UA
+    not_found: Сторінку не знайдено
+    not_found_text: 'Такої сторінки немає. Перейдіть на головну:'
     year: рік
     years: роки
     yearss: років
@@ -37,12 +28,11 @@ langs:
     main: Головна
     description: золото пошуки розвідка видобуток родовище руда корисні копалини мінерал ресурси бурова буріння колонкове опробування гірничий геологія геолог Африка Америка золотовидобування нафта вода кар’єр шахта
   - header: Команда
-    home_link: /главная
-    team_link: /наша-команда
-    engineer_link: /инженер
-    article_prefix: ''
     name: російська
     code: ru
+    label: RU
+    not_found: Страница не найдена
+    not_found_text: 'Такой страницы нет. Перейдите на главную:'
     year: год
     years: года
     yearss: лет

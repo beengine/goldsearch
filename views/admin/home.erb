@@ -40,7 +40,7 @@
     <br>
     <br>
     <% specialties.each do |specialty| %>
-      <a href="/admin/specialty?id=<%= specialty[:_id] %>"><%= specialty[:translations].values_at('ua', 'ru', 'en').compact.map { |t| t[:name] }.join(' ') %></a>
+      <a href="/admin/specialty?id=<%= specialty[:_id] %>"><%= specialty[:translations].values_at('uk', 'ru', 'en').compact.map { |t| t[:name] }.join(' ') %></a>
       <br>
     <% end %>
   </div>

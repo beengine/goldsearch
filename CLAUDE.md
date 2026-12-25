@@ -33,9 +33,7 @@ Documents are `BSON::Document`, which accepts symbol keys (`doc[:slug]`). Ids ar
 
 ### Multi-language Implementation
 
-`translations.yml` lists the languages: UI strings, the document key (`code`) and the URLs (`home_link`, `team_link`, `engineer_link`, `article_prefix`). Routes and views use the position in that list as the `lang` index (0 = English, 1 = Ukrainian, 2 = Russian).
-
-These three languages keep their original URLs without a prefix (`/team`, `/команда`, `/наша-команда`, articles at `/:slug`). New languages use a prefix (`/pl/team`, `/pl/:slug`).
+`translations.yml` lists the languages (`en`, `uk`, `ru`) and their UI strings. `code` is the URL prefix, the key of `translations` in the documents and the `hreflang` value. Routes and views use the position in that list as the `lang` index (0 = English, 1 = Ukrainian, 2 = Russian).
 
 #### Adding a language
 
@@ -46,6 +44,7 @@ These three languages keep their original URLs without a prefix (`/team`, `/ко
 ### View Helpers
 
 - **erb_with_locals**: Standard helper that injects navigation data (`nav`), language index (`lang`), and locale strings (`locale`) into every template
+- **page_path**, **static_paths**, **document_paths**: addresses of pages, see Route Patterns
 - **human_age**: Calculates age from birth year and applies correct Slavic plural forms
 - **highlight?**: Returns CSS classes for active navigation items
 
@@ -72,6 +71,7 @@ MONGODB_URI=mongodb://localhost:27018 MONGODB_DB=goldsearch_dev \
 Environment:
 - `MONGODB_URI`: required in production; development defaults to `mongodb://localhost:27017`
 - `MONGODB_DB`: database name; defaults to `goldsearch_dev` (development) and `goldsearch` (production)
+- `SITE_URL`: domain for canonical, `hreflang` and the sitemap
 - Image upload settings: see `lib/image_store.rb`
 
 ### Running Locally
@@ -100,7 +100,12 @@ fly deploy                       # Deploy to Fly.io
 
 ### Route Patterns
 
-Routes are generated in a loop over `settings.langs`. Article routes are defined last, one per `article_prefix`, because `/:slug` would also match the other pages. Languages that share a prefix share one route, and the slug decides the language.
+Every language has the same routes: `/:lang`, `/:lang/team`, `/:lang/team/:slug`, `/:lang/engineer/:slug`, `/:lang/:slug` (articles, defined last). An unknown address is a real 404 (`views/not_found.erb`).
+
+- Build links with `page_path(lang, *parts)`, which also encodes them.
+- Pass `paths:` to `erb_with_locals` (`static_paths` or `document_paths`). The layout uses it for canonical, `hreflang` and the language switcher.
+- `/sitemap.xml` is generated from the database. The domain comes from `SITE_URL` (default `https://www.gold-search.com`).
+- Addresses from before the prefixes (`/команда`, `/salt`, `/`) are redirected with 301 by `lib/legacy_redirects.yml`. Keep that file: other sites may link to the old addresses.
 
 ### Database Queries
 
@@ -122,7 +127,6 @@ Admin forms follow a consistent pattern:
 - SCSS files in `public/scss/` compiled to `public/style.css` automatically
 - Images stored in `public/images/` and in the Tigris bucket (`https://img.gold-search.com`)
 - Admin styles in `public/admin.css`
-- Sitemap at `public/sitemap.xml`
 
 ## Configuration Files
 

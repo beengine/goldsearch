@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="<%= locale[:code] %>">
 <head>
   <title>Gold Search - <%= title %></title>
   <meta content="width=device-width, initial-scale=1.00, maximum-scale=2.00, minimum-scale=1.00" name="viewport" />
@@ -8,6 +8,15 @@
   <link rel="icon" type="image/png" href="/images/favicon-32x32.png" sizes="32x32" />
   <link rel="icon" type="image/png" href="/images/favicon-16x16.png" sizes="16x16" />
   <meta name="description" content="<%= locale[:description] %>" />
+  <% if paths[lang] %>
+    <link rel="canonical" href="<%= SITE_URL + paths[lang] %>" />
+    <% paths.each do |index, path| %>
+      <link rel="alternate" hreflang="<%= LANG_CODES[index] %>" href="<%= SITE_URL + path %>" />
+    <% end %>
+    <% if paths[0] %>
+      <link rel="alternate" hreflang="x-default" href="<%= SITE_URL + paths[0] %>" />
+    <% end %>
+  <% end %>
 <script async src="https://www.googletagmanager.com/gtag/js?id=UA-148892964-1"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
@@ -43,7 +52,7 @@
   <header class="tracking-wider">
     <div class="bg02 shadow-lg rounded flex items-center justify-between mt-2 md:mt-0 px-2 mx-2 xl:mx-auto cc">
       <div class="">
-        <a href="<%= locale[:home_link] %>">
+        <a href="<%= page_path(lang) %>">
           <img class="inline-block absolute h-12 w-12" srcset="/images/logo2x.png 2x" src="/images/logo2.png">
           <div class="inline-block moto">
             <div class="text-center text-3xl">Gold Search</div>
@@ -52,23 +61,23 @@
         </a>
       </div>
       <nav class="hidden sm:block text-2xl uppercase">
-        <a class="hidden md:inline md:mr-1 lg:mr-3 <%= highlight?(nav_high, locale[:home_link]) %>" href="<%= locale[:home_link] %>"><%= locale[:main] %></a>
+        <a class="hidden md:inline md:mr-1 lg:mr-3 <%= highlight?(nav_high, :home) %>" href="<%= page_path(lang) %>"><%= locale[:main] %></a>
         <% nav[nil].to_a.each do |article| %>
           <div class="dropdown inline-block relative">
-            <a class="md:mr-1 lg:mr-3 md:ml-1 lg:ml-3 <%= highlight?(nav_high, article[:slug]) %>" href="<%= locale[:article_prefix] %>/<%= article[:slug] %>"><%= article[:title] %></a>
+            <a class="md:mr-1 lg:mr-3 md:ml-1 lg:ml-3 <%= highlight?(nav_high, article[:slug]) %>" href="<%= page_path(lang, article[:slug]) %>"><%= article[:title] %></a>
             <div class="dropdown-window bg02 pb-2 pt-0 shadow-lg">
               <% nav[article[:_id]].to_a.each do |article_1| %>
-                <a class="block rounded hover:bg-gray-900 mr-1 lg:mr-3 ml-1 lg:ml-3" href="<%= locale[:article_prefix] %>/<%= article_1[:slug] %>"><%= article_1[:title] %></a>
+                <a class="block rounded hover:bg-gray-900 mr-1 lg:mr-3 ml-1 lg:ml-3" href="<%= page_path(lang, article_1[:slug]) %>"><%= article_1[:title] %></a>
               <% end %>
             </div>
           </div>
         <% end %>
-        <a class="md:ml-1 lg:ml-3 <%= highlight?(nav_high, 'team') %>" href="<%= locale[:team_link] %>"><%= locale[:header] %></a>
+        <a class="md:ml-1 lg:ml-3 <%= highlight?(nav_high, :team) %>" href="<%= page_path(lang, 'team') %>"><%= locale[:header] %></a>
       </nav>
       <div class="text-2xl">
         <% settings.langs.each_with_index do |other, index| %>
           <% next if index == lang %>
-          <a href="<%= other[:home_link] %>"><%= other[:code].upcase %></a>
+          <a href="<%= paths[index] || page_path(index) %>"><%= other[:label] %></a>
         <% end %>
       </div>
       <div class="dropdown sm:hidden">
@@ -76,14 +85,14 @@
           &#9776;
         </button>
         <div class="dropdown-window bg02 p-2 pt-0 right-0 mr-2 leading-tight">
-          <a class="block rounded hover:bg-gray-900" href="<%= locale[:home_link] %>"><%= locale[:main] %></a>
+          <a class="block rounded hover:bg-gray-900" href="<%= page_path(lang) %>"><%= locale[:main] %></a>
           <% nav[nil].to_a.each do |article| %>
-            <a class="block rounded hover:bg-gray-900" href="<%= locale[:article_prefix] %>/<%= article[:slug] %>"><%= article[:title] %></a>
+            <a class="block rounded hover:bg-gray-900" href="<%= page_path(lang, article[:slug]) %>"><%= article[:title] %></a>
             <% nav[article[:_id]].to_a.each do |article_1| %>
-            <a class="block rounded hover:bg-gray-900 ml-3" href="<%= locale[:article_prefix] %>/<%= article_1[:slug] %>"><%= article_1[:title] %></a>
+            <a class="block rounded hover:bg-gray-900 ml-3" href="<%= page_path(lang, article_1[:slug]) %>"><%= article_1[:title] %></a>
             <% end %>
           <% end %>
-          <a href="<%= locale[:team_link] %>"><%= locale[:header] %></a>
+          <a href="<%= page_path(lang, 'team') %>"><%= locale[:header] %></a>
         </div>
       </div>
     </div>

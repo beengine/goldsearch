@@ -1,5 +1,8 @@
 class ValidationError < StandardError; end
 
+# /:lang/team and /:lang/engineer/... are other pages.
+RESERVED_ARTICLE_SLUGS = %w[team engineer].freeze
+
 helpers do
   def oid(value)
     BSON::ObjectId.from_string(value.to_s)
@@ -26,7 +29,7 @@ helpers do
   # Fields of the Ukrainian translation, or of any other one, to label a document in the admin panel.
   def label_translation(doc)
     translations = doc[:translations].to_h
-    translations['ua'] || translations.values.first || {}
+    translations['uk'] || translations.values.first || {}
   end
 
   def next_order(collection)
@@ -68,20 +71,17 @@ helpers do
     attrs
   end
 
-  def article_translation_attrs(form, article, code)
+  def article_translation_attrs(form)
     attrs = { title: form[:title].to_s.strip, slug: form[:slug].to_s.strip, body: form[:body].to_s }
     require_present!(attrs, title: 'заголовок', slug: 'адреса')
-    raise ValidationError, "Адреса «#{attrs[:slug]}» вже зайнята" if article_slug_taken?(attrs[:slug], article, code)
+    raise ValidationError, "Адреса «#{attrs[:slug]}» зарезервована" if RESERVED_ARTICLE_SLUGS.include?(attrs[:slug])
     attrs
   end
 
-  # Languages with the same article_prefix share the URL space, and a unique index covers only one language.
-  def article_slug_taken?(slug, article, code)
-    prefix = settings.langs[LANG_CODES.index(code)][:article_prefix].to_s
-    codes = settings.langs.select { |locale| locale[:article_prefix].to_s == prefix }.map { |locale| locale[:code] }
-    return true if (codes - [code]).any? { |other| article.dig(:translations, other, :slug) == slug }
+  def error_text(error)
+    return 'Така адреса або назва вже є в цій мові' if error.is_a?(Mongo::Error::OperationFailure) && error.code == 11000
 
-    DB[:articles].find(_id: { '$ne' => article[:_id] }, '$or' => codes.map { |c| { "translations.#{c}.slug" => slug } }).any?
+    error.message
   end
 
   def specialty_attrs(form)
@@ -154,7 +154,7 @@ namespace '/admin' do
       redirect "/admin/article?id=#{save(:articles, id, attrs)}"
     rescue ValidationError, Mongo::Error => e
       existing = DB[:articles].find(_id: id).first || {}
-      erb :article, locals: { error: e,
+      erb :article, locals: { error: error_text(e),
                               article: params[:article].merge(_id: existing[:_id], translations: existing[:translations]),
                               parents: DB[:articles].find(parentId: nil).sort(order: 1, _id: 1) }
     end
@@ -171,11 +171,10 @@ namespace '/admin' do
     article = DB[:articles].find(_id: oid(params[:article_id])).first
     halt 404, 'Статтю не знайдено' unless article && LANG_CODES.include?(params[:lang])
     begin
-      save_translation(:articles, article[:_id], params[:lang],
-                       article_translation_attrs(params[:article_translation], article, params[:lang]))
+      save_translation(:articles, article[:_id], params[:lang], article_translation_attrs(params[:article_translation]))
       redirect "/admin/article?id=#{article[:_id]}"
     rescue ValidationError, Mongo::Error => e
-      erb :article_translation, locals: { article: article, lang: params[:lang], error: e,
+      erb :article_translation, locals: { article: article, lang: params[:lang], error: error_text(e),
                                           translation: params[:article_translation] }
     end
   end
@@ -189,7 +188,7 @@ namespace '/admin' do
       save(:specialties, params[:id], specialty_attrs(params[:specialty]))
       redirect '/admin'
     rescue ValidationError, Mongo::Error => e
-      erb :specialty, locals: { error: e, specialty: params[:specialty].merge(_id: params[:id]) }
+      erb :specialty, locals: { error: error_text(e), specialty: params[:specialty].merge(_id: params[:id]) }
     end
   end
 
@@ -207,7 +206,7 @@ namespace '/admin' do
       redirect "/admin/engineer?id=#{id}"
     rescue ValidationError, Mongo::Error => e
       existing = DB[:engineers].find(_id: oid(params[:id])).first || {}
-      erb :engineer, locals: { error: e,
+      erb :engineer, locals: { error: error_text(e),
                                engineer: params[:engineer].merge(_id: existing[:_id], translations: existing[:translations]),
                                specialties: DB[:specialties].find.sort(order: 1, _id: 1) }
     end
@@ -227,7 +226,7 @@ namespace '/admin' do
       save_translation(:engineers, engineer[:_id], params[:lang], engineer_translation_attrs(params[:engineer_translation]))
       redirect "/admin/engineer?id=#{engineer[:_id]}"
     rescue ValidationError, Mongo::Error => e
-      erb :engineer_translation, locals: { engineer: engineer, lang: params[:lang], error: e,
+      erb :engineer_translation, locals: { engineer: engineer, lang: params[:lang], error: error_text(e),
                                            translation: params[:engineer_translation] }
     end
   end
@@ -241,7 +240,7 @@ namespace '/admin' do
       save(:sliders, params[:id], slider_attrs(params[:slider]))
       redirect "/admin"
     rescue ValidationError, Mongo::Error => e
-      erb :slider, locals: { error: e, slider: params[:slider].merge(_id: params[:id]) }
+      erb :slider, locals: { error: error_text(e), slider: params[:slider].merge(_id: params[:id]) }
     end
   end
 end

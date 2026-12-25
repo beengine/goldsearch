@@ -6,17 +6,17 @@ Language codes come from `translations.yml`.
 
 ```javascript
 // specialties
-{ _id, image, order, translations: { ua: { name, slug } } }
+{ _id, image, order, translations: { uk: { name, slug } } }
 
 // engineers
 { _id, specialtyId, image, birthday, order,
-  translations: { ua: { name, slug, specialty, resume, description } } }
+  translations: { uk: { name, slug, specialty, resume, description } } }
 
 // articles; parentId: null = top-level menu item
-{ _id, parentId, order, translations: { ua: { title, slug, body } } }
+{ _id, parentId, order, translations: { uk: { title, slug, body } } }
 
 // sliders; at least one image
-{ _id, images: [url], order, translations: { ua: { text } } }
+{ _id, images: [url], order, translations: { uk: { text } } }
 ```
 
 ## Indexes
@@ -29,9 +29,7 @@ Defined in `lib/mongo_db.rb`, for every language:
 Partial means that documents without the translation are not indexed, so they do not collide.
 There is also `engineers {specialtyId, order}`.
 
-A unique index works within one language only. English, Ukrainian and Russian articles share the
-`/:slug` URLs, so the admin panel also checks the slug against the other languages with the same
-`article_prefix`.
+Addresses contain the language (`/uk/солі`), so a slug may repeat in different languages.
 
 ## Migration from PostgreSQL
 
@@ -40,11 +38,13 @@ A unique index works within one language only. English, Ukrainian and Russian ar
 - PostgreSQL has a separate `articles` row per language and no link between them. `ARTICLE_GROUPS`
   in the script matches the 24 rows into 9 articles by hand. The script stops before writing anything
   if an article is not listed, or if the versions of an article have different parents.
-- Spaces around slugs are removed. This changes one URL: `технології-збагачення-солей` had a trailing
-  space, so the menu link to it did not work.
+- PostgreSQL `ua` columns become the `uk` key, the correct language code.
+- Spaces around slugs are removed and `золото-ru` becomes `золото`.
+- The script writes `lib/legacy_redirects.yml`: every old address and its new one.
 
 ## Remaining steps
 
-1. Run the migration against the MongoDB that production will use.
+1. Run the migration against the MongoDB that production will use, and commit `lib/legacy_redirects.yml` if it changed.
 2. `fly secrets set MONGODB_URI=... MONGODB_DB=goldsearch`, then deploy.
+   Then submit `/sitemap.xml` in Search Console and watch the 404 report.
 3. After the cutover, remove `pg` and `sequel` from the Gemfile, the migration script and the Fly Postgres app.

@@ -5,7 +5,7 @@ Mongo::Logger.logger.level = Logger::WARN
 
 # Shared MongoDB setup for the app and the migration script.
 module MongoDB
-  # Codes of all site languages, e.g. ["en", "ua", "ru"]. They are the keys of `translations`
+  # Codes of all site languages, e.g. ["en", "uk", "ru"]. They are the keys of `translations`
   # in every document; the position in the list is the `lang` index used in routes and views.
   LANG_CODES = YAML.load_file(File.expand_path('../translations.yml', __dir__))
                    .fetch('langs').map { |locale| locale.fetch('code') }.freeze

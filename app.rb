@@ -20,6 +20,9 @@ end
 config_file 'translations.yml'
 LANG_CODES = MongoDB::LANG_CODES
 LANG_NAMES = settings.langs.to_h { |locale| [locale[:code], locale[:name]] }
+SITE_URL = ENV.fetch('SITE_URL', 'https://www.gold-search.com')
+# Addresses used before the /:lang/ prefixes => current ones. Written by lib/migrate_pg_to_mongo.rb.
+LEGACY_REDIRECTS = YAML.load_file(File.expand_path('lib/legacy_redirects.yml', __dir__)).freeze
 enable :sessions
 
 helpers do
@@ -51,14 +54,29 @@ helpers do
                  .group_by { |article| article[:parentId] }
   end
 
+  # paths: language index => address of the same page in that language, for canonical, hreflang
+  # and the language switcher.
   def erb_with_locals(template, lang, locals = {})
     erb template, locals: { nav: nav_tree(lang),
                             lang: lang,
-                            locale: settings.langs[lang] }.merge(locals)
+                            locale: settings.langs[lang],
+                            paths: {} }.merge(locals)
   end
 
-  def escape_path(path)
-    path.split('/', -1).map { |part| ERB::Util.url_encode(part) }.join('/')
+  # page_path(1, 'team', 'геологи') => "/uk/team/%D0%B3..."
+  def page_path(lang, *parts)
+    '/' + [LANG_CODES[lang], *parts].map { |part| ERB::Util.url_encode(part) }.join('/')
+  end
+
+  # Addresses of a page that exists in every language.
+  def static_paths(*parts)
+    LANG_CODES.each_index.to_h { |lang| [lang, page_path(lang, *parts)] }
+  end
+
+  # Addresses of a document's page, only for the languages it is translated into.
+  def document_paths(doc, *parts)
+    LANG_CODES.each_index.select { |lang| doc[:translations][LANG_CODES[lang]] }
+              .to_h { |lang| [lang, page_path(lang, *parts, doc[:translations][LANG_CODES[lang]][:slug])] }
   end
 
   def highlight?(x, y)
@@ -71,58 +89,70 @@ end
 require './admin'
 require './admin_upload'
 
+before do
+  path = Rack::Utils.unescape_path(request.path_info).force_encoding(Encoding::UTF_8)
+  if path.valid_encoding? && (target = LEGACY_REDIRECTS[path.strip.chomp('/')])
+    target = target.split('/', -1).map { |part| ERB::Util.url_encode(part) }.join('/')
+    target += "?#{request.query_string}" unless request.query_string.empty?
+    redirect target, 301
+  end
+end
+
 get '/sitemap.xml' do
-  send_file 'public/sitemap.xml'
+  content_type :xml
+  slugs = LANG_CODES.to_h { |code| ["translations.#{code}.slug", 1] }
+  pages = [static_paths, static_paths('team')]
+  { specialties: ['team'], engineers: ['engineer'], articles: [] }.each do |collection, parts|
+    DB[collection].find({}, projection: slugs).sort(order: 1, _id: 1).each { |doc| pages << document_paths(doc, *parts) }
+  end
+  erb :sitemap, layout: false, locals: { pages: pages }
 end
 
-get '/robots.txt' do
-  send_file 'public/robots.txt'
-end
+LANG_CODES.each_with_index do |code, lang|
+  locale = settings.langs[lang]
 
-settings.langs.each_with_index do |locale, lang|
-  code = locale[:code]
-  team_link = locale[:team_link]
-
-  get locale[:home_link] do
+  get "/#{code}" do
     sliders = DB[:sliders].find(translated(lang)).sort(order: 1, _id: 1).map { |doc| localize(doc, lang) }
-    erb_with_locals :home, lang, sliders: sliders, title: locale[:main], nav_high: locale[:home_link]
+    erb_with_locals :home, lang, sliders: sliders, title: locale[:main], nav_high: :home, paths: static_paths
   end
 
-  get team_link do
+  get "/#{code}/team" do
     specialties = DB[:specialties].find(translated(lang)).sort(order: 1, _id: 1).map { |doc| localize(doc, lang) }
-    erb_with_locals :team, lang, specialties: specialties, slug: team_link, title: locale[:header], nav_high: 'team'
+    erb_with_locals :team, lang, specialties: specialties, title: locale[:header], nav_high: :team, paths: static_paths('team')
   end
 
-  get "#{team_link}/:specialty" do
+  get "/#{code}/team/:specialty" do
     doc = DB[:specialties].find("translations.#{code}.slug" => params[:specialty]).first
-    redirect escape_path(team_link) unless doc
+    halt 404 unless doc
     specialty = localize(doc, lang)
     engineers = DB[:engineers].find(translated(lang).merge(specialtyId: doc[:_id]))
                               .sort(order: 1, _id: 1).map { |engineer| localize(engineer, lang) }
-    erb_with_locals :specialty, lang, specialty: specialty,
-                                      engineers: engineers,
-                                      slug: locale[:engineer_link],
-                                      title: specialty[:name],
-                                      nav_high: 'team'
+    erb_with_locals :specialty, lang, specialty: specialty, engineers: engineers, title: specialty[:name],
+                                      nav_high: :team, paths: document_paths(doc, 'team')
   end
 
-  get "#{locale[:engineer_link]}/:engineer" do
+  get "/#{code}/engineer/:engineer" do
     doc = DB[:engineers].find("translations.#{code}.slug" => params[:engineer]).first
-    redirect escape_path(team_link) unless doc
+    halt 404 unless doc
     engineer = localize(doc, lang)
-    erb_with_locals :engineer, lang, engineer: engineer, title: engineer[:name], nav_high: 'team'
+    erb_with_locals :engineer, lang, engineer: engineer, title: engineer[:name],
+                                     nav_high: :team, paths: document_paths(doc, 'engineer')
+  end
+
+  # Last, because it would also match /team.
+  get "/#{code}/:slug" do
+    doc = DB[:articles].find("translations.#{code}.slug" => params[:slug]).first
+    halt 404 unless doc
+    article = localize(doc, lang)
+    erb_with_locals :article, lang, article: article, title: article[:title],
+                                    nav_high: article[:slug], paths: document_paths(doc)
   end
 end
 
-# Article routes come last: "/:slug" would also match the fixed pages above.
-# Languages that share a prefix share the route, so the slug decides the language.
-settings.langs.each_index.group_by { |lang| settings.langs[lang][:article_prefix].to_s }.each do |prefix, langs|
-  get "#{prefix}/:slug" do
-    slug = params[:slug]
-    doc = DB[:articles].find('$or' => langs.map { |lang| { "translations.#{LANG_CODES[lang]}.slug" => slug } }).first
-    redirect escape_path(settings.langs[langs.first][:home_link]) unless doc
-    lang = langs.find { |index| doc.dig(:translations, LANG_CODES[index], :slug) == slug }
-    article = localize(doc, lang)
-    erb_with_locals :article, lang, article: article, title: article[:title], nav_high: slug
-  end
+not_found do
+  # Admin routes send their own 404 text.
+  next response.body if request.path_info.start_with?('/admin')
+
+  lang = LANG_CODES.index(request.path_info.split('/')[1]) || 0
+  erb_with_locals :not_found, lang, title: settings.langs[lang][:not_found], nav_high: nil
 end
