@@ -27,7 +27,7 @@
   (та сама стаття англійською, той самий розмір 700x220); вирішує власник до кроку 10.
   Скрипти: `lib/photos/extract_urls.sql`, `download.py`, `process.py`.
 
-- [ ] **Перевірка: власник переглядає обрізані фото.**
+- [x] **Перевірка: власник переглядає обрізані фото.**
 
 Порядок далі: **B → D → C**. Старий віджет Uploadcare, імовірно, спробує перезалити фото з новою адресою,
 тому новий завантажувач має вийти раніше, ніж зміняться URL.
@@ -36,7 +36,7 @@
 
 - [x] 6. Публічний bucket `goldsearch-images`; ключі додані в secrets застосунку `goldsearch`.
 - [x] 8. Залито 88 фото (`lib/photos/upload.rb`), публічні копії збігаються з локальними за SHA-256.
-- [ ] 7. Власник додає в GoDaddy CNAME `img` → `goldsearch-images.t3.tigrisbucket.io`. Потім:
+- [x] 7. Власник додає в GoDaddy CNAME `img` → `goldsearch-images.t3.tigrisbucket.io`. Потім:
   `fly storage update goldsearch-images --custom-domain img.gold-search.com`
   і `fly secrets set IMAGE_BASE_URL=https://img.gold-search.com -a goldsearch`.
 
@@ -45,16 +45,23 @@
 - [x] 12. Новий завантажувач: `public/image_upload/` (обрізка в браузері, кнопка CKEditor),
   `admin_upload.rb`, `lib/image_store.rb`. Перевірено локально на копії production.
 - [x] 13. Віджет і ключ Uploadcare прибрано з коду. Акаунт не видаляти ще місяць.
-- [ ] 14. Задеплоїти (потрібен дозвіл власника).
+- [x] 14. Задеплоїти (потрібен дозвіл власника).
 - [ ] 15. Перенести завантажувач у гілку `mongodb-migration`.
 
 ## Етап C: заміна URL (потрібен дозвіл власника)
 
-- [ ] 9. Свіжий дамп production Postgres.
-- [ ] 10. `lib/photos/replace_urls.rb` генерує SQL однією транзакцією; перевірено на локальній копії.
+- [x] 9. Свіжий дамп production Postgres.
+- [x] 10. `lib/photos/replace_urls.rb` генерує SQL однією транзакцією; перевірено на локальній копії.
   Втрачене фото: `99315114-...=45a7b836-...`, якщо власник погодить заміну.
-- [ ] 11. Обійти всі сторінки із sitemap: жодного `ucarecdn.com`, жодного битого фото.
+- [x] 11. Обійти всі сторінки із sitemap: жодного `ucarecdn.com`, жодного битого фото.
+
+Підсумок 2026-12-25: замінено 89 URL, 75 адрес сайту і 88 фото віддають 200, `ucarecdn.com` на сайті немає.
+Замість втраченого `99315114-...` стоїть `45a7b836-...` (рішення власника).
 
 ## Відкат
+
+Дамп до заміни: `~/self/goldsearch-photos/db/gold_search_prod-before-replace.dump`.
+Попередній образ: `registry.fly.io/goldsearch:deployment-01J5G11A84R9PBX3TPDJDGRTVJ`.
+
 
 Відновити старі URL з дампа. Поки ліміт Uploadcare діє, старі URL із трансформаціями не працюватимуть.
