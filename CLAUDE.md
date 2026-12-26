@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Goldsearch is a multilingual (English, Ukrainian, Russian, Spanish) Sinatra + MongoDB web application for a geological consulting company. It showcases team members, specialties, and articles about mineral resources (gold, oil & gas, water, salts). The application features a password-protected admin panel for content management.
+Goldsearch is a multilingual (English, Ukrainian, Russian, Spanish, French) Sinatra + MongoDB web application for a geological consulting company. It showcases team members, specialties, and articles about mineral resources (gold, oil & gas, water, salts). The application features a password-protected admin panel for content management.
 
 ## Architecture
 
@@ -33,7 +33,7 @@ Documents are `BSON::Document`, which accepts symbol keys (`doc[:slug]`). Ids ar
 
 ### Multi-language Implementation
 
-`translations.yml` lists the languages (`en`, `uk`, `ru`, `es`) and their UI strings. `code` is the URL prefix, the key of `translations` in the documents and the `hreflang` value. Routes and views use the position in that list as the `lang` index (0 = English, 1 = Ukrainian, 2 = Russian, 3 = Spanish).
+`translations.yml` lists the languages (`en`, `uk`, `ru`, `es`, `fr`) and their UI strings. `code` is the URL prefix, the key of `translations` in the documents and the `hreflang` value. Routes and views use the position in that list as the `lang` index (0 = English, 1 = Ukrainian, 2 = Russian, 3 = Spanish, 4 = French).
 
 #### Adding a language
 

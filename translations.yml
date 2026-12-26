@@ -72,3 +72,20 @@ langs:
     more: Más
     main: Inicio
     description: oro prospección exploración extracción yacimiento mineral minerales recursos reservas probadas probables perforación sondeo testigo muestreo minería geología geólogo África América petróleo agua cantera mina
+  - header: Équipe
+    name: французька
+    code: fr
+    native_name: Français
+    language: Langue
+    hint: Cette page est disponible en français.
+    hint_open: Ouvrir
+    hint_close: Fermer
+    label: FR
+    not_found: Page introuvable
+    not_found_text: 'Cette page n’existe pas. Allez à la page d’accueil :'
+    year: ans
+    years: ans
+    yearss: ans
+    more: Plus
+    main: Accueil
+    description: or prospection exploration extraction gisement minerai minéraux ressources réserves prouvées probables forage sondage carotte échantillonnage mine géologie géologue Afrique Amérique orpaillage pétrole eau carrière
