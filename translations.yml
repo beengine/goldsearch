@@ -89,3 +89,20 @@ langs:
     more: Plus
     main: Accueil
     description: or prospection exploration extraction gisement minerai minéraux ressources réserves prouvées probables forage sondage carotte échantillonnage mine géologie géologue Afrique Amérique orpaillage pétrole eau carrière
+  - header: Equipe
+    name: португальська
+    code: pt
+    native_name: Português
+    language: Idioma
+    hint: Esta página está disponível em português.
+    hint_open: Abrir
+    hint_close: Fechar
+    label: PT
+    not_found: Página não encontrada
+    not_found_text: 'Esta página não existe. Vá para a página inicial:'
+    year: anos
+    years: anos
+    yearss: anos
+    more: Mais
+    main: Início
+    description: ouro prospecção exploração extração depósito jazida minério minerais recursos reservas provadas prováveis perfuração sondagem testemunho amostragem mineração garimpo geologia geólogo África América petróleo água cava mina
