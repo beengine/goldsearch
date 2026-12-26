@@ -15,6 +15,10 @@ RESERVED_ARTICLE_SLUGS = %w[team engineer].freeze
 ADMIN_LANGS = (LANG_CODES & ['uk']) + (LANG_CODES - ['uk'])
 NATIVE_NAMES = settings.langs.to_h { |locale| [locale[:code], locale[:native_name]] }.freeze
 
+# Text editor of the :html fields. To update it, change the versions here.
+TINYMCE_URL = 'https://cdn.jsdelivr.net/npm/tinymce@8.12.0'
+TINYMCE_LANGUAGE_URL = 'https://cdn.jsdelivr.net/npm/tinymce-i18n@26.12.21/langs8/uk.js'
+
 # Sections of the admin panel; the key is the address (/admin/team).
 # fields: translated fields in form order, the first one names the document in lists.
 #   type is :line, :slug, :text (several lines) or :html (editor).

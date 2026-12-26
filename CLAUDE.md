@@ -120,7 +120,8 @@ All four sections (`articles`, `team`, `specialties`, `home`) share the same rou
 
 - `/admin/:section` lists documents (`list.erb`, `row.erb`); `/admin/:section/new` and `/admin/:section/:id` show one form with a tab per language (`form.erb`). Behaviour is in `public/admin.js`.
 - `common_attrs` builds the fields shared by all languages, `submitted_translations` the translated ones. Both take only known fields.
-- The page sends only the languages that were changed, and `save` updates only those. Keep this: CKEditor reformats the HTML of every text it opens.
+- The page sends only the languages that were changed, and `save` updates only those. Keep this: the text editor reformats the HTML of every text it opens.
+- The text editor is TinyMCE (GPL, no key) from the jsDelivr CDN. Its version is `TINYMCE_URL` in `admin.rb`, its settings are in `startEditors` in `public/admin.js`.
 - A language sent with every field empty is removed. A document must keep at least one language.
 - `ValidationError` and `Mongo::Error` (e.g. duplicate slug) are shown in the form, on the tab with the problem.
 - `POST /admin/:section/order` receives all ids of the section in their new order; new documents go last.

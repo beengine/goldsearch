@@ -32,20 +32,21 @@ a { color: #1f5a73; }
 .menu-extra a { color: #dbe4e7; font-weight: 400; }
 
 /* Buttons and fields */
-button, .button {
+/* tox-: controls of the text editor, which has its own styles. */
+button:where(:not([class*="tox-"])), .button {
   display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px;
   border: 1px solid #b4c0c4; border-radius: 6px; background: #fff; color: #22323a;
   font: 600 15px 'Open Sans', sans-serif; text-decoration: none; cursor: pointer;
 }
-button:hover, .button:hover { border-color: #6d8088; }
-button:disabled { opacity: .35; cursor: default; }
-button[aria-pressed="true"] { background: #dce7ea; }
+button:where(:not([class*="tox-"])):hover, .button:hover { border-color: #6d8088; }
+button:where(:not([class*="tox-"])):disabled { opacity: .35; cursor: default; }
+button:where(:not([class*="tox-"]))[aria-pressed="true"] { background: #dce7ea; }
 .primary { background: #22323a; border-color: #22323a; color: #fff; }
 .danger { border-color: #d9aaa6; color: #a4261d; }
 .danger.solid { background: #a4261d; border-color: #a4261d; color: #fff; }
 
-label, .label { display: block; margin: 0 0 6px; color: #3b4b52; font-size: 14px; font-weight: 600; }
-input[type="text"], input[type="number"], input[type="password"], select, .field textarea {
+label:where(:not([class*="tox-"])), .label { display: block; margin: 0 0 6px; color: #3b4b52; font-size: 14px; font-weight: 600; }
+input[type="text"]:where(:not([class*="tox-"])), input[type="number"]:where(:not([class*="tox-"])), input[type="password"], select:where(:not([class*="tox-"])), .field textarea {
   width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #a9b7bc; border-radius: 6px;
   background: #fff; color: #1c282e; font: 400 16px/1.5 'Open Sans', sans-serif;
 }

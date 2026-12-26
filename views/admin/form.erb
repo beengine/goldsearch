@@ -94,7 +94,7 @@
               <p class="note"><%= SITE_URL.sub(%r{\Ahttps?://}, '') %>/<%= [code, *section[:path]].join('/') %>/<span data-slug-of="<%= id %>"><%= value %></span></p>
             <% else %>
 <%# The line break after the tag is dropped by the browser and keeps one at the start of the text. %>
-              <textarea id="<%= id %>" name="<%= name %>" rows="<%= options[:type] == :html ? 20 : 8 %>" <%= 'data-html' if options[:type] == :html %>>
+              <textarea id="<%= id %>" name="<%= name %>" rows="<%= options[:type] == :html ? 20 : 8 %>" <%= %(data-html data-editor-language="#{TINYMCE_LANGUAGE_URL}") if options[:type] == :html %>>
 <%= value %></textarea>
             <% end %>
           </div>
@@ -136,7 +136,5 @@
 <script src="/cropper/cropper.min.js"></script>
 <script src="<%= asset_path('image_upload/uploader.js') %>"></script>
 <% if html %>
-  <script src="https://cdn.ckeditor.com/4.11.4/standard-all/ckeditor.js"></script>
-  <script src="/embedbase/plugin.js"></script>
-  <script src="/embed/plugin.js"></script>
+  <script src="<%= TINYMCE_URL %>/tinymce.min.js"></script>
 <% end %>

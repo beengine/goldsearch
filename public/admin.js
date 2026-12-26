@@ -135,6 +135,66 @@
       .replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
   }
 
+  // Word marks list items as paragraphs with "mso-list" and adds its own styles to everything.
+  // Makes real lists and leaves only the structure and text-align.
+  function cleanWord(root) {
+    var lists = []; // open lists by level
+    all('p, h1, h2, h3, h4, h5, h6, li, table', root).forEach(function (block) {
+      var match = /mso-list:[^;]*level(\d)/.exec(block.getAttribute('style') || '');
+      var marker = all('span', block).find(function (span) { return /mso-list:\s*ignore/i.test(span.getAttribute('style') || ''); });
+      if (!match || !marker || block.nodeName !== 'P') { lists = []; return; }
+      var tag = /^\s*[\da-zа-яіїє]+[.)]/i.test(marker.textContent) ? 'ol' : 'ul';
+      var level = Math.min(+match[1], lists.length + 1);
+      lists.length = Math.min(lists.length, level);
+      if (!lists[level - 1] || lists[level - 1].nodeName.toLowerCase() !== tag) {
+        lists[level - 1] = document.createElement(tag);
+        if (level === 1) block.before(lists[0]);
+        else lists[level - 2].lastElementChild.append(lists[level - 1]);
+      }
+      marker.remove();
+      var item = document.createElement('li');
+      item.append.apply(item, block.childNodes);
+      lists[level - 1].append(item);
+      block.remove();
+    });
+
+    var comments = document.createTreeWalker(root, NodeFilter.SHOW_COMMENT);
+    var found = [];
+    while (comments.nextNode()) found.push(comments.currentNode);
+    found.forEach(function (comment) { comment.remove(); });
+    all('*', root).forEach(function (element) {
+      var align = element.style && element.style.textAlign;
+      ['class', 'style', 'lang'].forEach(function (name) { element.removeAttribute(name); });
+      if (align) element.style.textAlign = align;
+      if (element.nodeName.includes(':') || /^(SPAN|FONT)$/.test(element.nodeName)) element.replaceWith.apply(element, element.childNodes);
+    });
+  }
+
+  // Uploads a photo and inserts it, or replaces the selected one.
+  function addPhotoButton(editor) {
+    editor.ui.registry.addButton('photo', {
+      icon: 'upload', tooltip: 'Завантажити фото',
+      onAction: function () {
+        var selected = editor.selection.getNode();
+        var bookmark = editor.selection.getBookmark(2);
+        ImageUpload.pick({ maxWidth: 1600 }).then(function (url) {
+          if (!url) return;
+          editor.focus();
+          editor.undoManager.transact(function () {
+            if (selected.nodeName === 'IMG') {
+              editor.dom.setAttrib(selected, 'src', url);
+              editor.dom.setAttrib(selected, 'height', null);
+              editor.dom.setStyle(selected, 'height', '');
+            } else {
+              editor.selection.moveToBookmark(bookmark);
+              editor.insertContent(editor.dom.createHTML('img', { src: url, alt: '' }));
+            }
+          });
+        });
+      }
+    });
+  }
+
   function setUpForm(form) {
     var panels = all('.panel', form);
     var tabs = all('[data-tab]', form);
@@ -144,9 +204,9 @@
     var state = one('.state', form);
     var current = form.elements.lang.value;
     var submitting = false;
+    var editors = {}; // by the id of the textarea
 
     function panel(lang) { return panels.find(function (item) { return item.dataset.lang === lang; }); }
-    function editorOf(textarea) { return window.CKEDITOR && CKEDITOR.instances[textarea.id]; }
     function isChanged() { return 'changed' in form.dataset || panels.some(function (item) { return 'changed' in item.dataset; }); }
 
     function showState() {
@@ -159,28 +219,39 @@
       showState();
     }
 
-    // The editor is created when its tab is first opened: it does not work in a hidden panel.
+    // The editor is created when its tab is first opened: only the needed ones are loaded.
     function startEditors(item) {
-      if (!window.CKEDITOR) return;
+      if (!window.tinymce) return;
       all('[data-html]', item).forEach(function (textarea) {
-        if (editorOf(textarea)) return;
-        if (!CKEDITOR.plugins.externals.image_upload) {
-          CKEDITOR.addCss('img, iframe { max-width: 100%; } img { height: auto !important; }');
-          CKEDITOR.plugins.addExternal('embed', '/embed/', 'plugin.js');
-          CKEDITOR.plugins.addExternal('image_upload', '/image_upload/', 'plugin.js');
-        }
-        var editor = CKEDITOR.replace(textarea, {
-          height: 480, extraPlugins: 'embed,image_upload', autoUpdateElement: false,
-          allowedContent: true, // otherwise the editor drops the videos (iframe) of existing articles
-          embed_provider: '//ckeditor.iframe.ly/api/oembed?url={url}&callback={callback}'
+        if (editors[textarea.id]) return;
+        tinymce.init({
+          target: textarea, license_key: 'gpl', language: 'uk', language_url: textarea.dataset.editorLanguage,
+          height: 560, promotion: false, branding: false, contextmenu: false, browser_spellcheck: true,
+          plugins: 'autolink code fullscreen image link lists media searchreplace table',
+          menubar: 'edit insert format table', toolbar_mode: 'wrap',
+          toolbar: 'undo redo | blocks | bold italic | photo image media link | alignleft aligncenter alignright | bullist numlist | table | removeformat searchreplace code fullscreen',
+          content_style: 'img, iframe { max-width: 100%; } img { height: auto !important; }',
+          // Keep the HTML of existing articles as it is.
+          valid_elements: '*[*]', entity_encoding: 'raw', convert_urls: false,
+          // Pasted pictures would be stored inside the text: photos go through the upload button.
+          paste_data_images: false,
+          paste_postprocess: function (editor, paste) {
+            if (/class="?Mso|style="[^"]*mso-/.test(paste.node.innerHTML)) cleanWord(paste.node);
+          },
+          // The form takes the texts itself, only the changed ones.
+          add_form_submit_trigger: false, submit_patch: false,
+          setup: function (editor) {
+            editors[textarea.id] = editor;
+            addPhotoButton(editor);
+            editor.on('dirty', function () { markChanged(textarea); });
+          }
         });
-        editor.on('change', function () { if (editor.checkDirty()) markChanged(textarea); });
       });
     }
 
     function field(textarea) {
-      var editor = editorOf(textarea);
-      return editor && editor.checkDirty() ? editor.getData() : textarea.value;
+      var editor = editors[textarea.id];
+      return editor && editor.isDirty() ? editor.getContent() : textarea.value;
     }
 
     // Videos do not play in the comparison panel.
