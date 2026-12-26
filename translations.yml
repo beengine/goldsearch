@@ -55,3 +55,20 @@ langs:
     more: Больше
     main: Главная
     description: золото поиски разведка добыча месторождение руда полезные ископаемые ресурсы минерал буровая бурения колонковое опробование горный геология геолог Африка Америка золотодобыча нефть вода карьер шахта
+  - header: Equipo
+    name: іспанська
+    code: es
+    native_name: Español
+    language: Idioma
+    hint: Esta página está disponible en español.
+    hint_open: Abrir
+    hint_close: Cerrar
+    label: ES
+    not_found: Página no encontrada
+    not_found_text: 'Esta página no existe. Vaya a la página de inicio:'
+    year: años
+    years: años
+    yearss: años
+    more: Más
+    main: Inicio
+    description: oro prospección exploración extracción yacimiento mineral minerales recursos reservas probadas probables perforación sondeo testigo muestreo minería geología geólogo África América petróleo agua cantera mina
