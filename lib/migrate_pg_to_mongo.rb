@@ -146,7 +146,8 @@ problems << 'engineer with missing specialty' if mongo[:engineers].count_documen
 # Old address => new address, used by app.rb for permanent redirects.
 redirects = {}
 PG_LANGS.each_with_index do |key, lang|
-  redirects[OLD_HOMES[lang].chomp('/')] = "/#{key}"
+  # "/" is not listed: app.rb sends it to the visitor's language.
+  redirects[OLD_HOMES[lang]] = "/#{key}" unless OLD_HOMES[lang] == '/'
   redirects[OLD_TEAMS[lang]] = "/#{key}/team"
 end
 pg[:specialties].order(:id).each do |s|
@@ -161,7 +162,7 @@ end
 pg[:articles].order(:id).each do |a|
   redirects["/#{a[:slug].strip}"] = "/#{code.(a[:lang])}/#{new_slug.(a[:slug])}"
 end
-expected_redirects = 6 + pg[:specialties].count * 3 + pg[:engineer_translations].count + pg[:articles].count
+expected_redirects = 5 + pg[:specialties].count * 3 + pg[:engineer_translations].count + pg[:articles].count
 problems << "expected #{expected_redirects} redirects, got #{redirects.size}" unless redirects.size == expected_redirects
 
 if problems.any?

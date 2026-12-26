@@ -104,8 +104,9 @@ Every language has the same routes: `/:lang`, `/:lang/team`, `/:lang/team/:slug`
 
 - Build links with `page_path(lang, *parts)`, which also encodes them.
 - Pass `paths:` to `erb_with_locals` (`static_paths` or `document_paths`). The layout uses it for canonical, `hreflang` and the language switcher.
+- `/` redirects (302) to the language picked in the switcher (`lang` cookie), else to the browser language, else to English. Other pages never redirect by language; they show a bar offering the browser language (`hint_lang`). The cookies are set by `public/lang.js`.
 - `/sitemap.xml` is generated from the database. The domain comes from `SITE_URL` (default `https://www.gold-search.com`).
-- Addresses from before the prefixes (`/команда`, `/salt`, `/`) are redirected with 301 by `lib/legacy_redirects.yml`. Keep that file: other sites may link to the old addresses.
+- Addresses from before the prefixes (`/команда`, `/salt`) are redirected with 301 by `lib/legacy_redirects.yml`. Keep that file: other sites may link to the old addresses.
 
 ### Database Queries
 

@@ -7,8 +7,8 @@
 <% paths.each do |index, alternate| %>
     <xhtml:link rel="alternate" hreflang="<%= LANG_CODES[index] %>" href="<%= SITE_URL + alternate %>"/>
 <% end %>
-<% if paths[0] %>
-    <xhtml:link rel="alternate" hreflang="x-default" href="<%= SITE_URL + paths[0] %>"/>
+<% if default_path(paths) %>
+    <xhtml:link rel="alternate" hreflang="x-default" href="<%= SITE_URL + default_path(paths) %>"/>
 <% end %>
   </url>
 <% end %>

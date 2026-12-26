@@ -13,8 +13,8 @@
     <% paths.each do |index, path| %>
       <link rel="alternate" hreflang="<%= LANG_CODES[index] %>" href="<%= SITE_URL + path %>" />
     <% end %>
-    <% if paths[0] %>
-      <link rel="alternate" hreflang="x-default" href="<%= SITE_URL + paths[0] %>" />
+    <% if default_path(paths) %>
+      <link rel="alternate" hreflang="x-default" href="<%= SITE_URL + default_path(paths) %>" />
     <% end %>
   <% end %>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-7QR4NQ6B4Q"></script>
@@ -74,12 +74,24 @@
         <% end %>
         <a class="md:ml-1 lg:ml-3 <%= highlight?(nav_high, :team) %>" href="<%= page_path(lang, 'team') %>"><%= locale[:header] %></a>
       </nav>
-      <div class="text-2xl">
-        <% settings.langs.each_with_index do |other, index| %>
-          <% next if index == lang %>
-          <a href="<%= paths[index] || page_path(index) %>"><%= other[:label] %></a>
-        <% end %>
-      </div>
+      <details class="lang-menu relative text-2xl">
+        <summary aria-label="<%= locale[:language] %>: <%= locale[:native_name] %>"><%= locale[:label] %> <span class="lang-arrow">&#9662;</span></summary>
+        <ul class="lang-list bg02 shadow-lg">
+          <% settings.langs.each_with_index do |other, index| %>
+            <li>
+              <a class="<%= 'lang-missing' unless paths[index] || index == lang %>" href="<%= paths[index] || page_path(index) %>"
+                 lang="<%= other[:code] %>" hreflang="<%= other[:code] %>" data-lang="<%= other[:code] %>" <%= 'aria-current="true"' if index == lang %>>
+                <%= other[:native_name] %>
+                <% if index == lang %>
+                  <span aria-hidden="true">&#10003;</span>
+                <% elsif !paths[index] %>
+                  <small>&rarr; <%= other[:main] %></small>
+                <% end %>
+              </a>
+            </li>
+          <% end %>
+        </ul>
+      </details>
       <div class="dropdown sm:hidden">
         <button type="button" class="">
           &#9776;
@@ -97,6 +109,14 @@
       </div>
     </div>
   </header>
+  <% if offered = hint_lang(lang, paths) %>
+    <% other = settings.langs[offered] %>
+    <aside class="lang-hint bg02 shadow-lg rounded flex items-center mt-2 mx-2 xl:mx-auto cc" lang="<%= other[:code] %>">
+      <span><%= other[:hint] %></span>
+      <a class="rounded bg-gray-200 text-black" href="<%= paths[offered] %>" hreflang="<%= other[:code] %>" data-lang="<%= other[:code] %>"><%= other[:hint_open] %></a>
+      <button type="button" aria-label="<%= other[:hint_close] %>">&#10005;</button>
+    </aside>
+  <% end %>
   <%= yield %>
   <div class="clearfix pb-16"></div>
   <footer class="fixed md:static bottom-0 inset-x-0 py-3 md:py-0 md:mb-2 tracking-wider">
@@ -106,5 +126,6 @@
       <a class="flex-1 hover:text-gray-500 hidden md:block" href="tel:+380735070111">+380 73 5070 111</a>
     </div>
   </footer>
+  <script src="/lang.js"></script>
 </body>
 </html>

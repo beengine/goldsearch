@@ -54,9 +54,41 @@ helpers do
                  .group_by { |article| article[:parentId] }
   end
 
+  # The language the visitor picked in the switcher, or nil.
+  def chosen_lang
+    LANG_CODES.index(request.cookies['lang'])
+  end
+
+  # The first site language in the browser's Accept-Language list, or nil.
+  def browser_lang
+    Rack::Utils.q_values(request.env['HTTP_ACCEPT_LANGUAGE'])
+               .select { |_, quality| quality.positive? }
+               .sort_by.with_index { |(_, quality), i| [-quality, i] }
+               .each do |tag, _|
+      lang = LANG_CODES.index(tag.to_s.downcase[/\A[a-z]+/])
+      return lang if lang
+    end
+    nil
+  end
+
+  # Language to offer on a page opened in another one. Nothing is offered after the visitor
+  # has picked a language or closed the bar, or if the page has no such translation.
+  def hint_lang(lang, paths)
+    return if chosen_lang || request.cookies['lang_hint'] == 'off'
+
+    offered = browser_lang
+    offered if offered != lang && paths[offered]
+  end
+
+  # "/" picks the language itself, so it is the default version of the home page.
+  def default_path(paths)
+    paths == static_paths ? '/' : paths[0]
+  end
+
   # paths: language index => address of the same page in that language, for canonical, hreflang
   # and the language switcher.
   def erb_with_locals(template, lang, locals = {})
+    headers 'Vary' => 'Accept-Language, Cookie'
     erb template, locals: { nav: nav_tree(lang),
                             lang: lang,
                             locale: settings.langs[lang],
@@ -96,6 +128,12 @@ before do
     target += "?#{request.query_string}" unless request.query_string.empty?
     redirect target, 301
   end
+end
+
+# Temporary, unlike the legacy redirects: the target depends on the visitor.
+get '/' do
+  headers 'Vary' => 'Accept-Language, Cookie', 'Cache-Control' => 'no-store'
+  redirect page_path(chosen_lang || browser_lang || 0), 302
 end
 
 get '/sitemap.xml' do

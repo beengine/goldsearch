@@ -1,11 +1,17 @@
 # One entry per language. `code` is the ISO 639-1 language code: it is the URL prefix (/en/team),
-# the key of `translations` in the database and the hreflang value. `label` is the switcher text,
+# the key of `translations` in the database and the hreflang value. `label` and `native_name` are
+# shown in the language switcher, `hint*` in the bar that offers this language to a visitor,
 # `name` is shown in the admin panel. To add a language, append an entry with the same keys
 # and create its indexes (see CLAUDE.md, "Adding a language").
 langs:
   - header: Team
     name: англійська
     code: en
+    native_name: English
+    language: Language
+    hint: This page is available in English.
+    hint_open: Open
+    hint_close: Close
     label: EN
     not_found: Page not found
     not_found_text: 'This page does not exist. Go to the home page:'
@@ -18,6 +24,11 @@ langs:
   - header: Команда
     name: українська
     code: uk
+    native_name: Українська
+    language: Мова
+    hint: Ця сторінка є українською.
+    hint_open: Перейти
+    hint_close: Закрити
     label: UA
     not_found: Сторінку не знайдено
     not_found_text: 'Такої сторінки немає. Перейдіть на головну:'
@@ -30,6 +41,11 @@ langs:
   - header: Команда
     name: російська
     code: ru
+    native_name: Русский
+    language: Язык
+    hint: Эта страница есть на русском.
+    hint_open: Перейти
+    hint_close: Закрыть
     label: RU
     not_found: Страница не найдена
     not_found_text: 'Такой страницы нет. Перейдите на главную:'
