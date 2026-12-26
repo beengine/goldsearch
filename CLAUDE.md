@@ -72,6 +72,7 @@ Environment:
 - `MONGODB_URI`: required in production; development defaults to `mongodb://localhost:27017`
 - `MONGODB_DB`: database name; defaults to `goldsearch_dev` (development) and `goldsearch` (production)
 - `SITE_URL`: domain for canonical, `hreflang` and the sitemap
+- `SESSION_SECRET`: signs the admin session; must be the same on all machines in production
 - Image upload settings: see `lib/image_store.rb`
 
 ### Running Locally

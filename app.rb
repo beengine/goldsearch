@@ -25,6 +25,8 @@ SITE_URL = ENV.fetch('SITE_URL', 'https://www.gold-search.com')
 # Addresses used before the /:lang/ prefixes => current ones. Written by lib/migrate_pg_to_mongo.rb.
 LEGACY_REDIRECTS = YAML.load_file(File.expand_path('lib/legacy_redirects.yml', __dir__)).freeze
 enable :sessions
+# The same key on every machine; without it each process makes its own and logs out users of the others.
+set :session_secret, ENV['SESSION_SECRET'] if ENV['SESSION_SECRET']
 
 helpers do
   def human_age(birthday, lang)
