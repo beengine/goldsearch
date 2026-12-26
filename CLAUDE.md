@@ -16,7 +16,7 @@ The application consists of three main components:
 - **lib/mongo_db.rb**: MongoDB connection, `LANG_CODES` (read from `translations.yml`) and index definitions.
 - **admin_upload.rb**, **lib/image_store.rb**: image upload from the admin panel to the Tigris bucket.
 - **admin.rb**: Admin panel namespace (`/admin`) for managing content (articles, engineers, specialties, sliders), see Admin Panel Patterns. Loaded by app.rb via `require './admin'`.
-- **config.ru**: Rack configuration that sets up Rack::SassC middleware for SCSS compilation and runs the Sinatra application.
+- **config.ru**: Rack configuration that runs the Sinatra application.
 
 ### Database Schema
 
@@ -64,8 +64,6 @@ bundle install                    # Install Ruby dependencies
 
 ```bash
 docker run -d --name goldsearch-mongo -p 127.0.0.1:27018:27017 mongo:7   # local MongoDB
-MONGODB_URI=mongodb://localhost:27018 MONGODB_DB=goldsearch_dev \
-  bundle exec ruby lib/migrate_pg_to_mongo.rb [--drop]    # copy data from PostgreSQL (DATABASE_URL, default gold_dev)
 ```
 
 Environment:
@@ -82,9 +80,13 @@ MONGODB_URI=mongodb://localhost:27018 rackup   # Start server (default port 9292
 rackup -p 3000                   # Start on specific port
 ```
 
-Development environment enables:
-- Sinatra reloader for auto-reloading changes
-- SCSS compilation via Rack::SassC middleware with source maps
+In development the Sinatra reloader picks up code changes.
+
+Styles are not compiled automatically. After editing `public/scss/style.scss` run this and commit the result:
+
+```bash
+npx sass --style=compressed public/scss/style.scss public/style.css
+```
 
 ### Deployment
 
@@ -131,7 +133,7 @@ All four sections (`articles`, `team`, `specialties`, `home`) share the same rou
 
 ### Static Assets
 
-- SCSS files in `public/scss/` compiled to `public/style.css` automatically
+- SCSS files in `public/scss/` are compiled to `public/style.css` by hand, see Running Locally
 - Images stored in `public/images/` and in the Tigris bucket (`https://img.gold-search.com`)
 - Admin styles in `public/admin.css`
 
@@ -139,4 +141,4 @@ All four sections (`articles`, `team`, `specialties`, `home`) share the same rou
 
 - **fly.toml**: Fly.io deployment configuration (primary region: yyz, 512MB memory)
 - **translations.yml**: Localized strings for UI elements, headers, and SEO descriptions
-- **Gemfile**: Dependencies (Sinatra, mongo, Sass compilation, Thin server; `pg`/`sequel` only for the migration script)
+- **Gemfile**: Dependencies (Sinatra, mongo, Puma server)

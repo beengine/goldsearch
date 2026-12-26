@@ -31,25 +31,12 @@ There is also `engineers {specialtyId, order}`.
 
 Addresses contain the language (`/uk/солі`), so a slug may repeat in different languages.
 
-## Migration from PostgreSQL
-
-`lib/migrate_pg_to_mongo.rb` copies the data, creates the indexes and checks the counts.
-
-- PostgreSQL has a separate `articles` row per language and no link between them. `ARTICLE_GROUPS`
-  in the script matches the 24 rows into 9 articles by hand. The script stops before writing anything
-  if an article is not listed, or if the versions of an article have different parents.
-- PostgreSQL `ua` columns become the `uk` key, the correct language code.
-- Spaces around slugs are removed and `золото-ru` becomes `золото`.
-- The script writes `lib/legacy_redirects.yml`: every old address and its new one.
-
 ## Status
 
 Production has used MongoDB Atlas (free M0 cluster, AWS us-east-1, database `goldsearch`) since 2026-12-25.
-The migration script must not be run against it again: PostgreSQL no longer receives edits.
+The data was copied from PostgreSQL by a one-time script, `lib/migrate_pg_to_mongo.rb`; it is in the git history.
 
-Remaining, once a rollback is no longer needed:
-
-1. Remove `pg` and `sequel` from the Gemfile, the migration script and the Fly Postgres app.
-2. Keep `lib/legacy_redirects.yml`.
+- Remaining: remove the Fly Postgres app once a rollback is no longer needed.
+- Keep `lib/legacy_redirects.yml`: every address from before the migration and its new one.
 
 The free cluster has no automatic backups, so run `mongodump` regularly.

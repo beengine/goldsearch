@@ -22,7 +22,7 @@ config_file 'translations.yml'
 LANG_CODES = MongoDB::LANG_CODES
 LANG_NAMES = settings.langs.to_h { |locale| [locale[:code], locale[:name]] }
 SITE_URL = ENV.fetch('SITE_URL', 'https://www.gold-search.com')
-# Addresses used before the /:lang/ prefixes => current ones. Written by lib/migrate_pg_to_mongo.rb.
+# Addresses used before the /:lang/ prefixes => current ones.
 LEGACY_REDIRECTS = YAML.load_file(File.expand_path('lib/legacy_redirects.yml', __dir__)).freeze
 enable :sessions
 # The same key on every machine; without it each process makes its own and logs out users of the others.
