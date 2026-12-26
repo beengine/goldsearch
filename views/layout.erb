@@ -4,7 +4,7 @@
   <title>Gold Search - <%= title %></title>
   <meta content="width=device-width, initial-scale=1.00, maximum-scale=2.00, minimum-scale=1.00" name="viewport" />
   <link href="https://unpkg.com/tailwindcss@^1.0/dist/tailwind.min.css" rel="stylesheet">
-  <link href="/style.css" rel="stylesheet" type="text/css" />
+  <link href="<%= asset_path('style.css') %>" rel="stylesheet" type="text/css" />
   <link rel="icon" type="image/png" href="/images/favicon-32x32.png" sizes="32x32" />
   <link rel="icon" type="image/png" href="/images/favicon-16x16.png" sizes="16x16" />
   <meta name="description" content="<%= locale[:description] %>" />
@@ -126,6 +126,6 @@
       <a class="flex-1 hover:text-gray-500 hidden md:block" href="tel:+380735070111">+380 73 5070 111</a>
     </div>
   </footer>
-  <script src="/lang.js"></script>
+  <script src="<%= asset_path('lang.js') %>"></script>
 </body>
 </html>

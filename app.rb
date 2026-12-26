@@ -2,6 +2,7 @@ require 'sinatra'
 require 'sinatra/reloader' if development?
 require 'sinatra/namespace'
 require 'sinatra/config_file'
+require 'digest'
 require 'erb'
 require 'json'
 require_relative 'lib/mongo_db'
@@ -109,6 +110,11 @@ helpers do
   def document_paths(doc, *parts)
     LANG_CODES.each_index.select { |lang| doc[:translations][LANG_CODES[lang]] }
               .to_h { |lang| [lang, page_path(lang, *parts, doc[:translations][LANG_CODES[lang]][:slug])] }
+  end
+
+  # Address of a file in public/ that changes with its content, so browsers never use an old copy.
+  def asset_path(name)
+    "/#{name}?v=#{Digest::MD5.file(File.join(settings.public_folder, name)).hexdigest[0, 8]}"
   end
 
   def highlight?(x, y)
