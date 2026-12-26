@@ -5,4 +5,3 @@ gem 'mongo'
 gem 'aws-sigv4'
 gem 'puma'
 gem 'rackup'
-gem 'pry', group: :development
