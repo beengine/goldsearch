@@ -93,7 +93,7 @@ npx sass --style=compressed public/scss/style.scss public/style.css
 Application is configured for Fly.io deployment:
 - Dockerized using multi-stage build (see Dockerfile)
 - Runs on port 8080 in production
-- Ruby 3.3.0 (specified in .ruby-version and Dockerfile)
+- Ruby 4.0 (`.ruby-version` for local work, `RUBY_VERSION` in the Dockerfile for production)
 
 ```bash
 fly deploy                       # Deploy to Fly.io
