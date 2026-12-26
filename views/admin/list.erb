@@ -1,0 +1,40 @@
+<% key = params[:section]
+   missing = docs.count { |doc| (ADMIN_LANGS - doc[:translations].to_h.keys).any? } %>
+<div class="head">
+  <h1><%= section[:menu] %></h1>
+  <div class="actions">
+    <% if missing.positive? %>
+      <button type="button" data-filter aria-pressed="false">Без перекладу: <%= missing %></button>
+    <% end %>
+    <a class="button primary" href="/admin/<%= key %>/new"><%= section[:new] %></a>
+  </div>
+</div>
+<div data-sortable="/admin/<%= key %>/order">
+  <% case key
+     when 'articles'
+       children = docs.group_by { |doc| doc[:parentId] } %>
+    <ol class="rows">
+      <% children[nil].to_a.each do |doc| %>
+        <%= erb :row, layout: false, locals: { doc: doc, children: children[doc[:_id]].to_a } %>
+      <% end %>
+    </ol>
+  <% when 'team'
+       people = docs.group_by { |doc| doc[:specialtyId] } %>
+    <% list(:specialties).each do |specialty| %>
+      <% next unless people[specialty[:_id]] %>
+      <h2><%= h(label(specialty, :name)) %></h2>
+      <ol class="rows">
+        <% people[specialty[:_id]].each do |doc| %>
+          <%= erb :row, layout: false, locals: { doc: doc, children: [] } %>
+        <% end %>
+      </ol>
+    <% end %>
+  <% else %>
+    <ol class="rows">
+      <% docs.each do |doc| %>
+        <%= erb :row, layout: false, locals: { doc: doc, children: [] } %>
+      <% end %>
+    </ol>
+  <% end %>
+</div>
+<p class="note">Перетягніть рядок або натисніть стрілку, щоб змінити порядок на сайті. Пунктирна позначка мови означає, що перекладу ще немає.</p>

@@ -115,12 +115,18 @@
       choose.textContent = input.value ? 'Замінити фото' : 'Вибрати фото';
     }
 
+    function set(url) {
+      input.value = url;
+      show();
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
     choose.onclick = function () {
       pick({ ratio: parseRatio(input.dataset.crop), maxWidth: 800 }).then(function (url) {
-        if (url) { input.value = url; show(); }
+        if (url) set(url);
       });
     };
-    remove.onclick = function () { input.value = ''; show(); };
+    remove.onclick = function () { set(''); };
 
     input.after(el('span', { className: 'image-upload' },
       [preview, choose].concat('removable' in input.dataset ? [remove] : [])));

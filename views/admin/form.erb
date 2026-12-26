@@ -1,0 +1,142 @@
+<% key = params[:section]
+   url = "/admin/#{key}/#{doc[:_id] || 'new'}"
+   html = section[:fields].values.any? { |field| field[:type] == :html } %>
+<a class="back" href="/admin/<%= key %>">← <%= section[:menu] %></a>
+<div class="head">
+  <h1><%= doc[:_id] ? h(shorten(label(doc), 60)) : section[:new] %></h1>
+  <% if doc[:_id] %>
+    <div class="actions">
+      <a class="button" data-view target="_blank" hidden>Переглянути на сайті</a>
+      <button class="danger" type="button" data-open="delete">Видалити</button>
+    </div>
+  <% end %>
+</div>
+<% if error %><p class="error" role="alert"><%= h(error) %></p><% end %>
+
+<form class="editor" action="<%= url %>" method="post" <%= 'data-changed' if error %>>
+  <input type="hidden" name="lang" value="<%= lang %>">
+  <div class="common">
+    <% case key
+       when 'articles' %>
+      <div>
+        <label for="parentId">Розташування в меню</label>
+        <% nested = doc[:_id] && DB[:articles].find(parentId: doc[:_id]).first %>
+        <select id="parentId" name="parentId" <%= 'disabled' if nested %>>
+          <option value="">Головне меню</option>
+          <% list(:articles).each do |parent| %>
+            <% next if parent[:parentId] || parent[:_id] == doc[:_id] %>
+            <option value="<%= parent[:_id] %>" <%= 'selected' if parent[:_id] == doc[:parentId] %>><%= h(label(parent)) %></option>
+          <% end %>
+        </select>
+        <% if nested %><p class="note">Має вкладені статті, тому лишається в головному меню.</p><% end %>
+      </div>
+    <% when 'team' %>
+      <div>
+        <div class="label">Фото</div>
+        <input type="hidden" data-image-upload data-crop="3:4" name="image" value="<%= h(doc[:image]) %>">
+      </div>
+      <div>
+        <label for="specialtyId">Група на сторінці команди</label>
+        <select id="specialtyId" name="specialtyId">
+          <% list(:specialties).each do |specialty| %>
+            <option value="<%= specialty[:_id] %>" <%= 'selected' if specialty[:_id] == doc[:specialtyId] %>><%= h(label(specialty, :name)) %></option>
+          <% end %>
+        </select>
+      </div>
+      <div>
+        <label for="birthday">Рік народження</label>
+        <input id="birthday" type="number" name="birthday" min="1920" max="<%= Time.now.year %>" required value="<%= h(doc[:birthday]) %>">
+      </div>
+    <% when 'specialties' %>
+      <div>
+        <div class="label">Фото</div>
+        <input type="hidden" data-image-upload name="image" value="<%= h(doc[:image]) %>">
+      </div>
+    <% when 'home' %>
+      <% images = doc[:images].to_a %>
+      <% [5, images.size].max.times do |i| %>
+        <div>
+          <div class="label">Фото <%= i + 1 %></div>
+          <input type="hidden" data-image-upload data-removable data-crop="16:9" name="images[]" value="<%= h(images[i]) %>">
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+
+  <div class="label" id="langs-label">Мова тексту</div>
+  <div class="tabs" role="group" aria-labelledby="langs-label">
+    <% ADMIN_LANGS.each do |code| %>
+      <% absent = doc[:translations].to_h[code].to_h.empty? %>
+      <button type="button" data-tab="<%= code %>" data-url="<%= h(public_path(doc, code)) unless error %>" class="<%= 'absent' if absent %>" aria-pressed="<%= code == lang %>"><%= NATIVE_NAMES[code] %></button>
+    <% end %>
+  </div>
+
+  <div class="columns">
+    <% ADMIN_LANGS.each do |code| %>
+      <% translation = BSON::Document.new(doc[:translations].to_h[code] || {}) %>
+      <fieldset class="panel" data-lang="<%= code %>" <%= 'data-changed' if changed.include?(code) %> <%= 'hidden' unless code == lang %>>
+        <legend class="hidden-text"><%= NATIVE_NAMES[code] %></legend>
+        <% if translation.empty? %><p class="hint">Цією мовою тексту ще немає. Заповніть поля й збережіть, і він з’явиться на сайті.</p><% end %>
+        <% section[:fields].each do |field, options| %>
+          <% id = "#{code}-#{field}"
+             name = "translations[#{code}][#{field}]"
+             value = h(translation[field]) %>
+          <div class="field" data-type="<%= options[:type] %>">
+            <label for="<%= id %>"><%= options[:label] %></label>
+            <% case options[:type]
+               when :line %>
+              <input id="<%= id %>" type="text" name="<%= name %>" value="<%= value %>">
+            <% when :slug %>
+              <div class="with-button">
+                <input id="<%= id %>" type="text" name="<%= name %>" value="<%= value %>">
+                <button type="button" data-suggest="<%= code %>-<%= section[:fields].keys.first %>"><%= { title: 'Із заголовка', name: key == 'team' ? 'З імені' : 'Із назви' }[section[:fields].keys.first] %></button>
+              </div>
+              <p class="note"><%= SITE_URL.sub(%r{\Ahttps?://}, '') %>/<%= [code, *section[:path]].join('/') %>/<span data-slug-of="<%= id %>"><%= value %></span></p>
+            <% else %>
+<%# The line break after the tag is dropped by the browser and keeps one at the start of the text. %>
+              <textarea id="<%= id %>" name="<%= name %>" rows="<%= options[:type] == :html ? 20 : 8 %>" <%= 'data-html' if options[:type] == :html %>>
+<%= value %></textarea>
+            <% end %>
+          </div>
+        <% end %>
+      </fieldset>
+    <% end %>
+    <section class="compare" aria-label="Текст для звірки" hidden>
+      <div class="with-button">
+        <div>
+          <label for="compare-lang">Для звірки</label>
+          <select id="compare-lang">
+            <% ADMIN_LANGS.each do |code| %><option value="<%= code %>"><%= NATIVE_NAMES[code] %></option><% end %>
+          </select>
+        </div>
+        <button type="button" data-compare>Сховати</button>
+      </div>
+      <div class="compare-text"></div>
+    </section>
+  </div>
+
+  <div class="save-bar">
+    <button class="primary" type="submit">Зберегти</button>
+    <button type="button" data-compare data-compare-show>Звірити з іншою мовою</button>
+    <span class="state" role="status"></span>
+  </div>
+</form>
+
+<% if doc[:_id] %>
+  <dialog id="delete" aria-labelledby="delete-title">
+    <h2 id="delete-title"><%= obstacle ? 'Поки не можна видалити' : 'Видалити?' %></h2>
+    <p><%= obstacle || section[:delete] %></p>
+    <form class="actions" action="<%= url %>/delete" method="post">
+      <button type="button" data-close>Скасувати</button>
+      <% unless obstacle %><button class="danger solid" type="submit">Видалити</button><% end %>
+    </form>
+  </dialog>
+<% end %>
+
+<script src="/cropper/cropper.min.js"></script>
+<script src="<%= asset_path('image_upload/uploader.js') %>"></script>
+<% if html %>
+  <script src="https://cdn.ckeditor.com/4.11.4/standard-all/ckeditor.js"></script>
+  <script src="/embedbase/plugin.js"></script>
+  <script src="/embed/plugin.js"></script>
+<% end %>

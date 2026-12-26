@@ -15,7 +15,7 @@ The application consists of three main components:
 - **app.rb**: Main application logic with public-facing routes. Routes are generated for each language in `translations.yml`.
 - **lib/mongo_db.rb**: MongoDB connection, `LANG_CODES` (read from `translations.yml`) and index definitions.
 - **admin_upload.rb**, **lib/image_store.rb**: image upload from the admin panel to the Tigris bucket.
-- **admin.rb**: Admin panel namespace (`/admin`) for managing content (articles, engineers, specialties, sliders). Loaded by app.rb via `require './admin'`.
+- **admin.rb**: Admin panel namespace (`/admin`) for managing content (articles, engineers, specialties, sliders), see Admin Panel Patterns. Loaded by app.rb via `require './admin'`.
 - **config.ru**: Rack configuration that sets up Rack::SassC middleware for SCSS compilation and runs the Sinatra application.
 
 ### Database Schema
@@ -112,16 +112,20 @@ Every language has the same routes: `/:lang`, `/:lang/team`, `/:lang/team/:slug`
 
 - Navigation menu: `nav_tree(lang)` groups the articles translated into the language by `parentId` (`nav[nil]` = top level), without `body`
 - `translated(lang)` is the filter for documents that have the translation; `localize(doc, lang)` flattens a document and one translation for the views
-- Admin panel: `save(collection, id, attrs)` inserts or `$set`-updates
+- Admin panel: `save(doc, translations)` inserts or `$set`-updates
 
 ### Admin Panel Patterns
 
-Admin forms follow a consistent pattern:
-1. GET route loads the document by `oid(params[:id])` or an empty hash
-2. POST route builds a whitelisted attribute hash (`article_attrs`, `specialty_attrs`, ...), which raises `ValidationError` for missing fields
-3. `save` inserts when there is no id, otherwise updates
-4. `ValidationError` and `Mongo::Error` (e.g. duplicate slug) are shown in the form
-5. Articles and engineers have a separate form per translation; specialties and sliders edit all languages in one form, where an empty language is left out
+All four sections (`articles`, `team`, `specialties`, `home`) share the same routes and views. They are described by `SECTIONS` in `admin.rb`: collection, labels and translated fields.
+
+- `/admin/:section` lists documents (`list.erb`, `row.erb`); `/admin/:section/new` and `/admin/:section/:id` show one form with a tab per language (`form.erb`). Behaviour is in `public/admin.js`.
+- `common_attrs` builds the fields shared by all languages, `submitted_translations` the translated ones. Both take only known fields.
+- The page sends only the languages that were changed, and `save` updates only those. Keep this: CKEditor reformats the HTML of every text it opens.
+- A language sent with every field empty is removed. A document must keep at least one language.
+- `ValidationError` and `Mongo::Error` (e.g. duplicate slug) are shown in the form, on the tab with the problem.
+- `POST /admin/:section/order` receives all ids of the section in their new order; new documents go last.
+- `delete_obstacle` refuses to delete an article with nested articles or a specialty with people.
+- ERB does not escape values: use `h` in the admin views.
 
 ### Static Assets
 

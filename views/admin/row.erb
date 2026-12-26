@@ -1,0 +1,28 @@
+<% url = "/admin/#{params[:section]}/#{doc[:_id]}"
+   name = label(doc)
+   image = doc[:image] || doc[:images].to_a.first
+   absent = ADMIN_LANGS - doc[:translations].to_h.keys %>
+<li data-id="<%= doc[:_id] %>" <%= 'data-missing' if absent.any? %>>
+  <div class="row" draggable="true">
+    <span class="grip" aria-hidden="true"></span>
+    <% if image && !image.empty? %><img class="thumb <%= 'portrait' if params[:section] == 'team' %>" src="<%= h(image) %>" alt="" loading="lazy" draggable="false"><% end %>
+    <a class="name" href="<%= url %>" draggable="false"><%= h(shorten(name, 110)) %><% if doc[:birthday] %><small><%= h(label(doc, :specialty)) %>, <%= doc[:birthday] %> р. н.</small><% end %></a>
+    <span class="langs">
+      <% ADMIN_LANGS.each do |code| %>
+        <% title = "#{NATIVE_NAMES[code]}: #{absent.include?(code) ? 'додати переклад' : 'редагувати'}" %>
+        <a href="<%= url %>?lang=<%= code %>" class="<%= 'absent' if absent.include?(code) %>" title="<%= title %>" aria-label="<%= title %>" draggable="false"><span><%= code.upcase %></span></a>
+      <% end %>
+    </span>
+    <span class="moves">
+      <button type="button" data-move="-1" aria-label="Вище: <%= h(shorten(name, 60)) %>">↑</button>
+      <button type="button" data-move="1" aria-label="Нижче: <%= h(shorten(name, 60)) %>">↓</button>
+    </span>
+  </div>
+  <% if children.any? %>
+    <ol>
+      <% children.each do |child| %>
+        <%= erb :row, layout: false, locals: { doc: child, children: [] } %>
+      <% end %>
+    </ol>
+  <% end %>
+</li>
