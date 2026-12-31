@@ -231,6 +231,11 @@
           menubar: 'edit insert format table', toolbar_mode: 'wrap',
           toolbar: 'undo redo | blocks | bold italic | photo image media link | alignleft aligncenter alignright | bullist numlist | table | removeformat searchreplace code fullscreen',
           content_style: 'img, iframe { max-width: 100%; } img { height: auto !important; }',
+          // No "Heading 1": the page has its own. A pasted one becomes "Heading 2" when saved.
+          block_formats: 'Абзац=p; Заголовок 2=h2; Заголовок 3=h3; Заголовок 4=h4; Заголовок 5=h5; Заголовок 6=h6; Форматований=pre',
+          // The default "Format" menu without "styles", which lists Heading 1 too.
+          menu: { format: { title: 'Format', items: 'bold italic underline strikethrough superscript subscript codeformat | ' +
+            'blocks fontfamily fontsize align lineheight | forecolor backcolor | language | removeformat' } },
           // Keep the HTML of existing articles as it is.
           valid_elements: '*[*]', entity_encoding: 'raw', convert_urls: false,
           // Pasted pictures would be stored inside the text: photos go through the upload button.

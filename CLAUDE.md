@@ -13,6 +13,7 @@ Goldsearch is a multilingual (English, Ukrainian, Russian, Spanish, French, Port
 The application consists of three main components:
 
 - **app.rb**: Main application logic with public-facing routes. Routes are generated for each language in `translations.yml`.
+- **lib/seo.rb**: search engine requirements. Texts must not contain `<h1>` (the page has its own): the admin panel saves it as `<h2>`.
 - **lib/mongo_db.rb**: MongoDB connection, `LANG_CODES` (read from `translations.yml`) and index definitions.
 - **admin_upload.rb**, **lib/image_store.rb**: image upload from the admin panel to the Tigris bucket.
 - **admin.rb**: Admin panel namespace (`/admin`) for managing content (articles, engineers, specialties, sliders), see Admin Panel Patterns. Loaded by app.rb via `require './admin'`.

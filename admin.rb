@@ -158,7 +158,7 @@ helpers do
     (ADMIN_LANGS & form.keys).to_h do |code|
       fields = section[:fields].to_h do |key, field|
         value = form[code][key].to_s
-        [key, field[:type] == :html ? value : value.strip]
+        [key, field[:type] == :html ? SEO.demote_headings(value) : value.strip]
       end
       [code, fields.values.all? { |value| value.strip.empty? } ? nil : fields]
     end

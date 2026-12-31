@@ -6,6 +6,7 @@ require 'digest'
 require 'erb'
 require 'json'
 require_relative 'lib/mongo_db'
+require_relative 'lib/seo'
 
 configure do
   if development?
