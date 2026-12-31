@@ -20,7 +20,7 @@ langs:
     yearss: years
     more: More
     main: Main
-    description: gold search extraction exploration prospecting survey deposit ore minerals resource proven probable reserves drilling borehole core-drill sampling mining geology geologist Africa America goldmining
+    description: 'Geological consulting: prospecting and exploration of gold, oil and gas, salt and water. Geologists, geophysicists, drillers and mining engineers with field experience.'
   - header: Команда
     name: українська
     code: uk
@@ -37,7 +37,7 @@ langs:
     yearss: років
     more: Більше
     main: Головна
-    description: золото пошуки розвідка видобуток родовище руда корисні копалини мінерал ресурси бурова буріння колонкове опробування гірничий геологія геолог Африка Америка золотовидобування нафта вода кар’єр шахта
+    description: 'Геологічний консалтинг: пошуки та розвідка золота, нафти й газу, солей і води. Геологи, геофізики, буровики та гірничі інженери з польовим досвідом.'
   - header: Команда
     name: російська
     code: ru
@@ -54,7 +54,7 @@ langs:
     yearss: лет
     more: Больше
     main: Главная
-    description: золото поиски разведка добыча месторождение руда полезные ископаемые ресурсы минерал буровая бурения колонковое опробование горный геология геолог Африка Америка золотодобыча нефть вода карьер шахта
+    description: 'Геологический консалтинг: поиски и разведка золота, нефти и газа, солей и воды. Геологи, геофизики, буровики и горные инженеры с полевым опытом.'
   - header: Equipo
     name: іспанська
     code: es
@@ -71,7 +71,7 @@ langs:
     yearss: años
     more: Más
     main: Inicio
-    description: oro prospección exploración extracción yacimiento mineral minerales recursos reservas probadas probables perforación sondeo testigo muestreo minería geología geólogo África América petróleo agua cantera mina
+    description: 'Consultoría geológica: prospección y exploración de oro, petróleo y gas, sal y agua. Geólogos, geofísicos, perforadores e ingenieros de minas con experiencia de campo.'
   - header: Équipe
     name: французька
     code: fr
@@ -88,7 +88,7 @@ langs:
     yearss: ans
     more: Plus
     main: Accueil
-    description: or prospection exploration extraction gisement minerai minéraux ressources réserves prouvées probables forage sondage carotte échantillonnage mine géologie géologue Afrique Amérique orpaillage pétrole eau carrière
+    description: 'Conseil géologique : prospection et exploration d’or, de pétrole et de gaz, de sel et d’eau. Géologues, géophysiciens, foreurs et ingénieurs des mines de terrain.'
   - header: Equipe
     name: португальська
     code: pt
@@ -105,4 +105,4 @@ langs:
     yearss: anos
     more: Mais
     main: Início
-    description: ouro prospecção exploração extração depósito jazida minério minerais recursos reservas provadas prováveis perfuração sondagem testemunho amostragem mineração garimpo geologia geólogo África América petróleo água cava mina
+    description: 'Consultoria geológica: prospecção e exploração de ouro, petróleo e gás, sal e água. Geólogos, geofísicos, sondadores e engenheiros de minas com experiência de campo.'

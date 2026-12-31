@@ -96,7 +96,8 @@ helpers do
     erb template, locals: { nav: nav_tree(lang),
                             lang: lang,
                             locale: settings.langs[lang],
-                            paths: {} }.merge(locals)
+                            paths: {},
+                            description: settings.langs[lang][:description] }.merge(locals)
   end
 
   # page_path(1, 'team', 'геологи') => "/uk/team/%D0%B3..."
@@ -172,7 +173,9 @@ LANG_CODES.each_with_index do |code, lang|
 
   get "/#{code}/team" do
     specialties = DB[:specialties].find(translated(lang)).sort(order: 1, _id: 1).map { |doc| localize(doc, lang) }
-    erb_with_locals :team, lang, specialties: specialties, title: locale[:header], nav_high: :team, paths: static_paths('team')
+    names = specialties.map { |specialty| specialty[:name] }.join(', ')
+    erb_with_locals :team, lang, specialties: specialties, title: locale[:header], nav_high: :team, paths: static_paths('team'),
+                                 description: SEO.truncate("#{locale[:header]}: #{names}. #{locale[:description]}")
   end
 
   get "/#{code}/team/:specialty" do
@@ -181,16 +184,22 @@ LANG_CODES.each_with_index do |code, lang|
     specialty = localize(doc, lang)
     engineers = DB[:engineers].find(translated(lang).merge(specialtyId: doc[:_id]))
                               .sort(order: 1, _id: 1).map { |engineer| localize(engineer, lang) }
+    names = engineers.map { |engineer| engineer[:name] }.join(', ')
     erb_with_locals :specialty, lang, specialty: specialty, engineers: engineers, title: specialty[:name],
-                                      nav_high: :team, paths: document_paths(doc, 'team')
+                                      nav_high: :team, paths: document_paths(doc, 'team'),
+                                      description: SEO.truncate("#{specialty[:name]}: #{names}. #{locale[:description]}")
   end
 
   get "/#{code}/engineer/:engineer" do
     doc = DB[:engineers].find("translations.#{code}.slug" => params[:engineer]).first
     halt 404 unless doc
     engineer = localize(doc, lang)
-    erb_with_locals :engineer, lang, engineer: engineer, title: engineer[:name],
-                                     nav_high: :team, paths: document_paths(doc, 'engineer')
+    paths = document_paths(doc, 'engineer')
+    title = "#{engineer[:name]}, #{engineer[:specialty]}"
+    # Not from the profile text: it begins with phone numbers and other personal details.
+    description = SEO.truncate("#{title}. #{locale[:description]}")
+    erb_with_locals :engineer, lang, engineer: engineer, title: title,
+                                     nav_high: :team, paths: paths, description: description
   end
 
   # Last, because it would also match /team.
@@ -198,8 +207,11 @@ LANG_CODES.each_with_index do |code, lang|
     doc = DB[:articles].find("translations.#{code}.slug" => params[:slug]).first
     halt 404 unless doc
     article = localize(doc, lang)
+    paths = document_paths(doc)
+    meta = article[:seo] || SEO.meta(article)
+    description = meta['description'] || SEO.truncate("#{article[:title]}. #{locale[:description]}")
     erb_with_locals :article, lang, article: article, title: article[:title],
-                                    nav_high: article[:slug], paths: document_paths(doc)
+                                    nav_high: article[:slug], paths: paths, description: description
   end
 end
 

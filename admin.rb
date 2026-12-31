@@ -177,10 +177,18 @@ helpers do
     end
   end
 
+  # Articles keep what their pages need from the long text, see SEO.meta.
+  def with_seo(translations)
+    return translations unless section[:collection] == :articles
+
+    translations.transform_values { |fields| fields && fields.merge('seo' => SEO.meta(fields)) }
+  end
+
   # Inserts a new document (no _id) or updates only the changed parts. Returns the id.
   def save(doc, translations)
     attrs = common_attrs(doc)
     validate_translations!(translations)
+    translations = with_seo(translations)
     left = doc[:translations].to_h.merge(translations).compact
     raise ValidationError, 'Заповніть хоча б одну мову' if left.empty?
     return collection.insert_one(attrs.merge(order: next_order, translations: left)).inserted_id unless doc[:_id]
