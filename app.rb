@@ -136,6 +136,13 @@ before do
     target += "?#{request.query_string}" unless request.query_string.empty?
     redirect target, 301
   end
+
+  # "/en/team/" => "/en/team". Only under a language prefix, so the target stays on this site.
+  if request.path_info =~ %r{\A/(?:#{LANG_CODES.join('|')})(?:/[^/]+)*/\z}
+    target = request.path_info.chomp('/')
+    target += "?#{request.query_string}" unless request.query_string.empty?
+    redirect target, 301
+  end
 end
 
 # Temporary, unlike the legacy redirects: the target depends on the visitor.
