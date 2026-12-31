@@ -13,7 +13,7 @@ Language codes come from `translations.yml`.
   translations: { uk: { name, slug, specialty, resume, description } } }
 
 // articles; parentId: null = top-level menu item
-{ _id, parentId, order, translations: { uk: { title, slug, body, seo: { description } } } }
+{ _id, parentId, order, translations: { uk: { title, slug, body, seo: { description, image } } } }
 
 // sliders; at least one image
 { _id, images: [url], order, translations: { uk: { text } } }

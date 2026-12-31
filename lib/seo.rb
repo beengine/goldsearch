@@ -1,6 +1,7 @@
+require 'json'
 require 'nokogiri'
 
-# Search engine metadata of the pages.
+# Search engine and social network metadata of the pages.
 # After changing the rules for articles remove the stored `seo` fields (see CLAUDE.md).
 # It only reads the texts; the one change to them, demote_headings, is made when they are saved.
 module SEO
@@ -35,12 +36,22 @@ module SEO
   # `seo`, so that it is not worked out again on every request.
   # fields: one translation of the article, with symbol keys (or a BSON::Document).
   def self.meta(fields)
-    { 'description' => description(fields[:body], prefix: fields[:title]) }.compact
+    { 'description' => description(fields[:body], prefix: fields[:title]),
+      'image' => first_image(fields[:body]) }.compact
+  end
+
+  def self.first_image(html)
+    Nokogiri::HTML5.fragment(html.to_s).at_css('img[src]')&.[]('src')
   end
 
   # The page has its own <h1>, so texts must not: headings of that level are saved as <h2>.
   # Only the tags change, the rest of the HTML stays as it is.
   def self.demote_headings(html)
     html.gsub(%r{<(/?)h1(?=[\s/>])}i, '<\\1h2')
+  end
+
+  # JSON for a <script> tag: "<" is escaped so that no text can close the tag.
+  def self.json_ld(data)
+    JSON.generate({ '@context' => 'https://schema.org' }.merge(data)).gsub('<', '\u003c')
   end
 end

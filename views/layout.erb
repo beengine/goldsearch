@@ -9,8 +9,16 @@
   <link rel="icon" type="image/png" href="/images/favicon-32x32.png" sizes="32x32" />
   <link rel="icon" type="image/png" href="/images/favicon-16x16.png" sizes="16x16" />
   <meta name="description" content="<%= h description %>" />
+  <% share_image = absolute_url(image) %>
+  <meta property="og:site_name" content="<%= SEO::SITE_NAME %>" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="<%= h page_title %>" />
+  <meta property="og:description" content="<%= h description %>" />
+  <meta property="og:image" content="<%= h(share_image || absolute_url('/images/logo2x.png')) %>" />
+  <meta name="twitter:card" content="<%= share_image ? 'summary_large_image' : 'summary' %>" />
   <% if paths[lang] %>
     <link rel="canonical" href="<%= SITE_URL + paths[lang] %>" />
+    <meta property="og:url" content="<%= SITE_URL + paths[lang] %>" />
     <% paths.each do |index, path| %>
       <link rel="alternate" hreflang="<%= LANG_CODES[index] %>" href="<%= SITE_URL + path %>" />
     <% end %>
@@ -18,6 +26,9 @@
       <link rel="alternate" hreflang="x-default" href="<%= SITE_URL + default_path(paths) %>" />
     <% end %>
   <% end %>
+<% if json_ld %>
+  <script type="application/ld+json"><%= SEO.json_ld(json_ld) %></script>
+<% end %>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-7QR4NQ6B4Q"></script>
 <script>
   window.dataLayer = window.dataLayer || [];

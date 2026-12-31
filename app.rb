@@ -89,6 +89,21 @@ helpers do
     paths == static_paths ? '/' : paths[0]
   end
 
+  # Full address of a page path or of an image; images in the texts may be relative.
+  # nil if there is no address or it is not valid.
+  def absolute_url(address)
+    return if address.to_s.strip.empty?
+
+    URI.join(SITE_URL, address.to_s).to_s
+  rescue URI::Error
+    nil
+  end
+
+  def organization
+    { '@type' => 'Organization', 'name' => SEO::SITE_NAME, 'url' => SITE_URL,
+      'logo' => absolute_url('/images/logo2x.png') }
+  end
+
   # paths: language index => address of the same page in that language, for canonical, hreflang
   # and the language switcher.
   def erb_with_locals(template, lang, locals = {})
@@ -97,7 +112,9 @@ helpers do
                             lang: lang,
                             locale: settings.langs[lang],
                             paths: {},
-                            description: settings.langs[lang][:description] }.merge(locals)
+                            description: settings.langs[lang][:description],
+                            image: nil,
+                            json_ld: nil }.merge(locals)
   end
 
   # page_path(1, 'team', 'геологи') => "/uk/team/%D0%B3..."
@@ -168,14 +185,20 @@ LANG_CODES.each_with_index do |code, lang|
 
   get "/#{code}" do
     sliders = DB[:sliders].find(translated(lang)).sort(order: 1, _id: 1).map { |doc| localize(doc, lang) }
-    erb_with_locals :home, lang, sliders: sliders, title: locale[:main], nav_high: :home, paths: static_paths
+    image = sliders.flat_map { |slider| slider[:images].to_a }.first
+    erb_with_locals :home, lang, sliders: sliders, title: locale[:main], nav_high: :home, paths: static_paths,
+                                 image: image,
+                                 json_ld: organization.merge('description' => locale[:description],
+                                                             'email' => 'notebooc@gmail.com',
+                                                             'telephone' => '+380964538453')
   end
 
   get "/#{code}/team" do
     specialties = DB[:specialties].find(translated(lang)).sort(order: 1, _id: 1).map { |doc| localize(doc, lang) }
     names = specialties.map { |specialty| specialty[:name] }.join(', ')
     erb_with_locals :team, lang, specialties: specialties, title: locale[:header], nav_high: :team, paths: static_paths('team'),
-                                 description: SEO.truncate("#{locale[:header]}: #{names}. #{locale[:description]}")
+                                 description: SEO.truncate("#{locale[:header]}: #{names}. #{locale[:description]}"),
+                                 image: specialties.first&.[](:image)
   end
 
   get "/#{code}/team/:specialty" do
@@ -187,7 +210,8 @@ LANG_CODES.each_with_index do |code, lang|
     names = engineers.map { |engineer| engineer[:name] }.join(', ')
     erb_with_locals :specialty, lang, specialty: specialty, engineers: engineers, title: specialty[:name],
                                       nav_high: :team, paths: document_paths(doc, 'team'),
-                                      description: SEO.truncate("#{specialty[:name]}: #{names}. #{locale[:description]}")
+                                      description: SEO.truncate("#{specialty[:name]}: #{names}. #{locale[:description]}"),
+                                      image: specialty[:image]
   end
 
   get "/#{code}/engineer/:engineer" do
@@ -199,7 +223,11 @@ LANG_CODES.each_with_index do |code, lang|
     # Not from the profile text: it begins with phone numbers and other personal details.
     description = SEO.truncate("#{title}. #{locale[:description]}")
     erb_with_locals :engineer, lang, engineer: engineer, title: title,
-                                     nav_high: :team, paths: paths, description: description
+                                     nav_high: :team, paths: paths, description: description, image: engineer[:image],
+                                     json_ld: { '@type' => 'Person', 'name' => engineer[:name],
+                                                'jobTitle' => engineer[:specialty], 'worksFor' => organization,
+                                                'image' => absolute_url(engineer[:image]),
+                                                'url' => absolute_url(paths[lang]) }.compact
   end
 
   # Last, because it would also match /team.
@@ -210,8 +238,13 @@ LANG_CODES.each_with_index do |code, lang|
     paths = document_paths(doc)
     meta = article[:seo] || SEO.meta(article)
     description = meta['description'] || SEO.truncate("#{article[:title]}. #{locale[:description]}")
+    image = meta['image']
     erb_with_locals :article, lang, article: article, title: article[:title],
-                                    nav_high: article[:slug], paths: paths, description: description
+                                    nav_high: article[:slug], paths: paths, description: description, image: image,
+                                    json_ld: { '@type' => 'Article', 'headline' => article[:title],
+                                               'description' => description, 'inLanguage' => code,
+                                               'image' => absolute_url(image),
+                                               'url' => absolute_url(paths[lang]), 'publisher' => organization }.compact
   end
 end
 

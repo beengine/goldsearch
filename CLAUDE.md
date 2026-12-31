@@ -13,7 +13,7 @@ Goldsearch is a multilingual (English, Ukrainian, Russian, Spanish, French, Port
 The application consists of three main components:
 
 - **app.rb**: Main application logic with public-facing routes. Routes are generated for each language in `translations.yml`.
-- **lib/seo.rb**: page descriptions. Texts must not contain `<h1>` (the page has its own): the admin panel saves it as `<h2>`. Routes pass `description:` to the layout.
+- **lib/seo.rb**: page descriptions, the picture for shared links and JSON-LD. Texts must not contain `<h1>` (the page has its own): the admin panel saves it as `<h2>`. Routes pass `description:`, `image:` and `json_ld:` to the layout.
 - **lib/mongo_db.rb**: MongoDB connection, `LANG_CODES` (read from `translations.yml`) and index definitions.
 - **admin_upload.rb**, **lib/image_store.rb**: image upload from the admin panel to the Tigris bucket.
 - **admin.rb**: Admin panel namespace (`/admin`) for managing content (articles, engineers, specialties, sliders), see Admin Panel Patterns. Loaded by app.rb via `require './admin'`.
@@ -30,7 +30,7 @@ Every document has common fields plus `translations.<code>`; a missing key means
 - **specialties**: `image`, `order`, translations `{name, slug}`
 - **engineers**: `specialtyId`, `image`, `birthday` (year), `order`, translations `{name, slug, specialty, resume, description}`
 
-Translations of articles also have `seo` (`description`), which the admin panel fills on save (`SEO.meta`); a page computes it if the field is missing. After changing those rules, or an article outside the admin panel, remove the field in all languages (list every code from `translations.yml`): `db.articles.updateMany({}, {$unset: {"translations.en.seo": "", "translations.uk.seo": "", "translations.ru.seo": "", "translations.es.seo": "", "translations.fr.seo": "", "translations.pt.seo": ""}})`.
+Translations of articles also have `seo` (`description`, `image`), which the admin panel fills on save (`SEO.meta`); a page computes it if the field is missing. After changing those rules, or an article outside the admin panel, remove the field in all languages (list every code from `translations.yml`): `db.articles.updateMany({}, {$unset: {"translations.en.seo": "", "translations.uk.seo": "", "translations.ru.seo": "", "translations.es.seo": "", "translations.fr.seo": "", "translations.pt.seo": ""}})`.
 
 Descriptions of people use only the name, the specialty and the general site description: profile texts begin with phone numbers and personal details.
 
